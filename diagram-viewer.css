@@ -18,3 +18,12 @@ body.diagram-viewer-open {overflow:hidden;}
 .diagram-viewer .diagram-viewport:focus-visible {outline:3px solid #9deee3;outline-offset:-4px;}
 @media (max-width:620px) {.diagram-toolbar-label { flex-basis:100%;} .diagram-toolbar button {flex:1;} .diagram-viewer.is-expanded .diagram-toolbar-label {flex-basis:auto;} }
 @media (prefers-reduced-motion:reduce) {.diagram-viewer * {transition:none!important;}}
+
+/* Sequence diagrams are tall and information-dense: retain full overview,
+   provide generous reading space only on demand. */
+.diagram-viewer--sequence .diagram-viewport {height:clamp(360px,48vw,560px);}
+.diagram-viewer--sequence.is-expanded .diagram-viewport {height:auto;}
+.diagram-viewer--sequence .diagram-toolbar-label {letter-spacing:.005em;}
+@media (min-width:1000px) {
+  .diagram-viewer--sequence.is-expanded .diagram-toolbar {padding-inline:3vw;}
+}
