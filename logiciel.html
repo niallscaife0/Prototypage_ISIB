@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
+
+<style>
+.sequence-diagram-scroll { overflow-x:auto; overflow-y:hidden; width:100%; border:1px solid var(--panel-edge); border-radius:8px; padding:.75rem; background:var(--surface); margin:1rem 0; }
+.sequence-diagram-scroll pre.mermaid { min-width:850px; margin:0; border:0; padding:0; background:transparent; color:var(--ink); }
+.sequence-diagram-scroll svg { max-width:none !important; height:auto; display:block; margin:0 auto; }
+</style>
 </head>
 <body>
 
@@ -132,6 +138,43 @@ SLOTS  ──► nom des instruments   ──► bus I2C  ──► les deux éc
         <h3>Une architecture centrée sur l’état</h3>
         <p>Les entrées écrivent dans l’état, les sorties le lisent, et rien n’est stocké qui puisse se recalculer. Une valeur stockée peut se désynchroniser de ce dont elle dérive ; une valeur recalculée ne peut jamais mentir.</p>
         <p>Les deux sorties s’ignorent mutuellement. Ajouter un afficheur ne touche à rien de ce qui existe.</p>
+      </div>
+    </details>
+
+    <details id="sequence-preset-a" open>
+      <summary>Exemple d’exécution — Sélectionner un preset A</summary>
+      <div class="details-body">
+        <p>Ce diagramme décrit un parcours technique précis, du geste sur l’encodeur A jusqu’à la mise à jour de l’écran OLED A. Il complète le schéma fonctionnel précédent : <strong>qui échange avec qui, dans quel ordre et par quelle commande</strong>.</p>
+        <div class="sequence-diagram-scroll" aria-label="Diagramme de séquence : sélection d’un preset A, depuis le musicien jusqu’à l’écran OLED">
+<pre class="mermaid">
+sequenceDiagram
+    actor U as Musicien
+    participant E as Encodeur A
+    participant P as Python IHM
+    participant O as Client OSC
+    participant A as Ambidex
+    participant D as OLED A
+
+    P-&gt;&gt;O: Demander la liste des presets
+    O-&gt;&gt;A: /ambidex/presets/list
+    A--&gt;&gt;O: /ambidex/presets
+    O--&gt;&gt;P: Noms et indices
+
+    U-&gt;&gt;E: Tourne d'un cran
+    E-&gt;&gt;P: Événement +1
+    P-&gt;&gt;P: Choisir l'indice suivant
+    P-&gt;&gt;O: set_preset("a", index)
+    O-&gt;&gt;A: /ambidex/slot/a/preset
+
+    P-&gt;&gt;O: Demander l'état
+    O-&gt;&gt;A: /ambidex/state
+    A--&gt;&gt;O: Presets A/B + morph
+    O--&gt;&gt;P: État actuel
+    P-&gt;&gt;D: Afficher le nom confirmé
+</pre>
+        </div>
+        <p class="status"><strong>Hypothèse d’interaction :</strong> un cran charge directement le preset suivant. On pourra décider de demander une confirmation avant chargement.</p>
+        <p>Le parcours met en évidence les deux sens de communication : <strong>une commande OSC vers Ambidex</strong>, puis <strong>une interrogation de l’état</strong> pour mettre à jour le nom affiché. Une commande envoyée ne constitue pas, à elle seule, une confirmation de changement.</p>
       </div>
     </details>
 
@@ -312,5 +355,15 @@ SLOTS  ──► nom des instruments   ──► bus I2C  ──► les deux éc
   Travaux d’étudiant, ISIB — cours de prototypage et d’interface homme-machine.
 </footer>
 
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "strict",
+    theme: "neutral",
+    sequence: { useMaxWidth: false, mirrorActors: false, actorMargin: 55 }
+  });
+</script>
 </body>
 </html>
