@@ -249,8 +249,16 @@ flowchart TB
     <h2 id="sequence">Exemple : sélectionner un preset A</h2>
     <p>Ce deuxième schéma reprend le <strong>diagramme de séquence d'origine</strong> : il distingue le geste du musicien, les composants traversés, les messages OSC et la mise à jour de l'écran.</p>
     <div class="system-panel">
-      <div class="architecture-scroll" aria-label="Diagramme de séquence : musicien, encodeur A, Python IHM, client OSC, Ambidex, OLED A">
-        <pre class="mermaid">
+      <div class="diagram-viewer diagram-viewer--sequence" id="sequence-viewer-home">
+        <div class="diagram-toolbar" role="toolbar" aria-label="Navigation du diagramme de séquence">
+          <span class="diagram-toolbar-label">Parcours d’une commande · Preset A</span>
+          <button type="button" data-view="minus" aria-label="Dézoomer">−</button>
+          <button type="button" data-view="plus" aria-label="Zoomer">+</button>
+          <button type="button" data-view="fit">Tout voir</button>
+          <button type="button" data-view="expand" aria-pressed="false">Agrandir</button>
+        </div>
+        <div class="diagram-viewport" tabindex="0" role="region" aria-label="Diagramme de séquence interactif. Glisser pour déplacer et utiliser les commandes pour zoomer">
+<pre class="mermaid">
 sequenceDiagram
     actor U as Musicien
     participant E as Encodeur A
@@ -276,6 +284,8 @@ sequenceDiagram
     O--&gt;&gt;P: État actuel
     P-&gt;&gt;D: Afficher le nom confirmé
         </pre>
+        </div>
+        <div class="diagram-viewer-hint"><span data-viewer-status aria-live="polite">Vue globale</span> · Glisser pour déplacer · Ctrl + molette pour zoomer · Échap pour fermer</div>
       </div>
       <p class="system-note"><strong>Hypothèse d'interaction :</strong> un cran charge directement le preset suivant. On pourra remplacer ce geste par une sélection avec confirmation. La réponse à la demande d'état permet de mettre à jour le nom affiché selon l'état observé.</p>
     </div>
@@ -568,6 +578,7 @@ sequenceDiagram
   await mermaid.run({querySelector:".mermaid"});
   const {initializeDiagramViewer}=await import("./diagram-viewer.js");
   initializeDiagramViewer("architecture-viewer");
+  initializeDiagramViewer("sequence-viewer-home");
 </script>
 </body>
 </html>
