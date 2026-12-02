@@ -117,6 +117,7 @@
 
 </style>
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="diagram-viewer.css">
 </head>
 <body>
 
@@ -159,7 +160,7 @@
   <section aria-labelledby="systeme">
     <span class="system-flag">03 · Architecture</span>
     <h2 id="systeme">Schéma bloc complet — IHM physique, Python et Ambidex</h2>
-    <p>Cette représentation est le <strong>schéma de référence de la V1 à deux sources</strong>. Elle montre séparément les composants physiques, ce que fait notre programme sur le Raspberry Pi et ce qui appartient au logiciel Ambidex. <strong>Les flèches identifient les liaisons et le sens des échanges.</strong></p>
+    <p>Cette représentation est le <strong>schéma de référence de la V1 à deux sources</strong>. Elle montre séparément les composants physiques, ce que fait notre programme sur le Raspberry Pi et ce qui appartient au logiciel Ambidex. <strong>Les flèches identifient les liaisons et le sens des échanges.</strong> Utilise « Tout voir » pour cadrer le système ou « Agrandir » pour l’explorer à une échelle confortable.</p>
     <div class="system-panel">
       <ul class="diagram-key" aria-label="Légende des couleurs">
 <li class="input"><i aria-hidden="true"></i>Entrées physiques</li>
@@ -168,7 +169,15 @@
 <li class="ambidex"><i aria-hidden="true"></i>Ambidex</li>
 <li class="output"><i aria-hidden="true"></i>Sorties / affichage</li>
 </ul>
-      <div class="architecture-scroll" aria-label="Schéma bloc complet du système, défilement horizontal possible sur petit écran">
+      <div class="diagram-viewer" id="architecture-viewer">
+        <div class="diagram-toolbar" role="toolbar" aria-label="Commandes de navigation du schéma">
+          <span class="diagram-toolbar-label">Architecture V1 · Deux sources</span>
+          <button type="button" data-view="minus" aria-label="Réduire le schéma">−</button>
+          <button type="button" data-view="plus" aria-label="Agrandir le schéma">+</button>
+          <button type="button" data-view="fit">Tout voir</button>
+          <button type="button" data-view="expand" aria-pressed="false">Agrandir</button>
+        </div>
+        <div class="diagram-viewport" tabindex="0" role="region" aria-label="Schéma complet interactif, glisser pour déplacer, contrôle plus pour zoomer">
         <pre class="mermaid">
 flowchart TB
     U["UTILISATEUR&lt;br/&gt;Tourne les encodeurs, joue des notes"]
@@ -226,6 +235,8 @@ flowchart TB
     OSC &lt;--&gt;|"OSC / UDP 9000&lt;br/&gt;Commandes et requêtes d'état"| SRV
         
 </pre>
+        </div>
+        <div class="diagram-viewer-hint"><span data-viewer-status aria-live="polite">Vue globale</span> · Glisser pour déplacer · Ctrl + molette pour zoomer · Échap pour fermer</div>
       </div>
       <p class="system-note"><strong>Lecture du schéma :</strong> les encodeurs transmettent des transitions au programme Python par GPIO ; Python lit les gestes, traite l'état et émet les commandes OSC ; Ambidex reçoit les messages, gère les presets et produit le son ; les OLED et LED reçoivent leurs informations depuis Python par I²C. Les réponses d’Ambidex remontent dans l’autre sens via OSC.</p>
       <p class="system-note"><strong>Frontière logicielle ≠ frontière entre machines :</strong> Python et Ambidex peuvent fonctionner sur le même Raspberry Pi, tout en restant deux programmes distincts. Les blocs internes de Python décrivent l'architecture cible : ils ne signifient pas que chaque module est déjà implémenté.</p>
@@ -547,13 +558,16 @@ sequenceDiagram
     sequenceNumberColor:"#203749", fontFamily:"Space Grotesk, sans-serif"
   };
   mermaid.initialize({
-    startOnLoad:true,
+    startOnLoad:false,
     securityLevel:"strict",
     theme:"base",
     themeVariables:palette,
     flowchart:{useMaxWidth:false,htmlLabels:true,curve:"basis",nodeSpacing:35,rankSpacing:48},
     sequence:{useMaxWidth:false,mirrorActors:false,actorMargin:65,messageMargin:43,boxMargin:12}
   });
+  await mermaid.run({querySelector:".mermaid"});
+  const {initializeDiagramViewer}=await import("./diagram-viewer.js");
+  initializeDiagramViewer("architecture-viewer");
 </script>
 </body>
 </html>
