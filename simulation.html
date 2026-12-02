@@ -34,7 +34,7 @@
         <thead><tr><th></th><th>Design actuel</th><th>Design proposé</th></tr></thead>
         <tbody>
           <tr><th>État</th><td>construit, sur breadboard</td><td>proposition, rien n’est fabriqué</td></tr>
-          <tr><th>Sources sonores</th><td>2</td><td>3</td></tr>
+          <tr><th>Sources sonores</th><td>2</td><td>3 — <strong>sans moteur capable de les suivre</strong></td></tr>
           <tr><th>Sélection d’instrument</th><td>2 encodeurs</td><td>3 encodeurs</td></tr>
           <tr><th>Réglage de la proportion</th><td>1 encodeur</td><td>1 joystick</td></tr>
           <tr><th>Affichage de la proportion</th><td>10 LED en ligne</td><td>triangle plein de LED</td></tr>
@@ -46,6 +46,8 @@
     <p>Le changement n’est pas seulement un ajout d’instruments : c’est un <strong>changement de rôle</strong>. Dans le design proposé, les encodeurs ne servent plus du tout à la proportion. Ils ne font que sélectionner, et le joystick prend tout le réglage en un seul geste.</p>
 
     <p>Une position dans un triangle a deux degrés de liberté, un joystick en a exactement deux. La correspondance est exacte.</p>
+
+    <p class="status">Mais le moteur sonore imposé, Ambidex, ne fait tourner que <strong>deux</strong> instruments, reliés par un seul réglage à une dimension. Le design proposé n’a donc pas de moteur capable de le suivre. Ce que cela change, et les quatre issues possibles, sont détaillés dans l’onglet <a href="index.html#ambidex">Accueil</a>.</p>
   </div>
 
   <h2>En détail</h2>
@@ -73,7 +75,7 @@
           </table>
         </div>
 
-        <p class="status">En attente : le son. On voit le comportement, on ne l’entend pas encore dans le navigateur.</p>
+        <p class="status">Le navigateur montre le geste et le retour visuel, pas le son : celui-ci est produit par Ambidex, sur le Raspberry Pi. Ce que la jauge pilote réellement, c’est la valeur envoyée au moteur — et c’est exactement ce que cette simulation permet de régler avant de souder.</p>
       </div>
     </details>
 
@@ -112,6 +114,19 @@
         <p>Le joystick a une position absolue : on voit où il est, on le ramène au centre d’un geste. L’encodeur, non.</p>
         <p>Cela réduit en partie le besoin de retour visuel qui justifiait la rangée de LED. Le triangle reste utile pour la précision, mais il n’est plus la seule source d’information.</p>
 
+        <h3>Ce design n’a pas de moteur</h3>
+        <p>Ambidex fait tourner <strong>deux</strong> instruments, reliés par un fondu à une seule dimension. Le triangle en demande <strong>trois</strong>, et deux dimensions. Ce n’est pas une limite du protocole qu’on contournerait en envoyant plus de messages : il n’y a que deux moteurs à l’intérieur du synthétiseur.</p>
+
+<pre><code>Ce qu'Ambidex offre        Ce que le triangle demande
+
+   A ──────── B                      A
+                                    ╱ ╲
+   un seul réglage                 ╱   ╲
+   une dimension                  B ─────C
+                                  deux dimensions</code></pre>
+
+        <p>Cela ne disqualifie pas la proposition. Pour un travail d’interface homme-machine, l’objet est le geste et le retour d’information, pas la synthèse — et une proposition d’interface sans moteur reste une proposition d’interface. Mais la simulation doit le dire, plutôt que de laisser croire qu’il suffirait de la câbler. Les quatre issues sont détaillées dans l’onglet <a href="index.html#ambidex">Accueil</a>.</p>
+
         <p class="status">Point à vérifier : le mode dégradé allume toutes les LED, contre quelques-unes pour le mode point. À confronter au budget de courant quand le triangle sera câblé.</p>
       </div>
     </details>
@@ -126,8 +141,9 @@
             <thead><tr><th>Décision</th><th>Fonction</th><th>Comment elle a été prise</th></tr></thead>
             <tbody>
               <tr><td>Jauge remplie plutôt que point qui glisse</td><td>R1, R2</td><td>comparaison sur le banc</td></tr>
-              <tr><td>Gain en racine carrée</td><td>L4</td><td>le creux s’entend à la bascule</td></tr>
-              <tr><td>Course complète</td><td>M3</td><td>à régler sous les doigts</td></tr>
+              <tr><td>Course complète en deux tours au plus</td><td>M3</td><td>à régler sous les doigts</td></tr>
+              <tr><td>Encodeurs câblés en direct, pas derrière l’expandeur</td><td>R4</td><td>une transition manquée falsifie le sens</td></tr>
+              <tr><td>Un seul fichier connaît le synthétiseur</td><td>Y6</td><td>client écrit contre un faux serveur, puis branché sur le vrai sans retouche</td></tr>
             </tbody>
           </table>
         </div>

@@ -33,7 +33,7 @@
     </a></li>
     <li><a class="door" href="logiciel.html">
       <b>Logiciel</b>
-      <span>Comment un geste devient un nombre, puis de la lumière et du son.</span>
+      <span>Comment un geste devient un nombre, puis un message envoyé au synthétiseur.</span>
     </a></li>
     <li><a class="door" href="simulation.html">
       <b>Simulation</b>
@@ -54,7 +54,8 @@
         <p>Le développement électronique de l’interface homme-machine : captation du geste, retour d’information, et liaisons avec l’ordinateur embarqué.</p>
 
         <h3>Ce que le projet ne couvre pas</h3>
-        <p>La synthèse audio elle-même. Elle est traitée comme une boîte noire qui reçoit des paramètres et produit du son.</p>
+        <p>La synthèse audio elle-même. Le moteur sonore existe déjà — c’est <strong>Ambidex</strong>, fourni avec le sujet. Il tourne sur le même Raspberry Pi, comme un programme séparé, et l’interface lui parle par le réseau.</p>
+        <p>La frontière entre les deux est précise : <strong>cinq messages</strong>, envoyés en OSC sur le port 9000. Tout ce que l’interface peut demander au son passe par là, et rien d’autre. Le détail est dans l’onglet <a href="logiciel.html">Logiciel</a>.</p>
 
         <h3>L’utilisateur</h3>
         <p>Un musicien. Le prototype sert aussi à découvrir ses besoins réels : certaines fonctions ont été révélées par la manipulation, et d’autres le seront encore.</p>
@@ -68,6 +69,8 @@
       <summary>Cahier des charges</summary>
       <div class="details-body">
         <p>Chaque ligne énonce ce que le système doit permettre, jamais comment il s’y prend. Chacune porte une vérification : si le test est impossible à imaginer, la ligne est mal écrite.</p>
+
+        <p class="status">Ce cahier des charges a été écrit <strong>avant</strong> de savoir quel moteur sonore serait utilisé. La section « Ce qu’Ambidex permet », plus bas, confronte chaque ligne à ce que le moteur offre réellement. Deux lignes n’y survivent pas.</p>
 
         <h3>Sélection d’instrument</h3>
         <div class="table-scroll">
@@ -136,7 +139,67 @@
           <li>Un afficheur par slot pour le nom de l’instrument</li>
           <li>Une surface lumineuse pour la proportion du mélange</li>
           <li>Entrée pédale d’expression à ajouter par rapport à l’original</li>
+          <li>Moteur sonore imposé : Ambidex, piloté en OSC</li>
         </ul>
+      </div>
+    </details>
+
+    <details id="ambidex" class="todo">
+      <summary>Ce qu’Ambidex permet, et ce qu’il ne permet pas<span class="hint">deux lignes à trancher</span></summary>
+      <div class="details-body">
+        <p>Le cahier des charges a été écrit avant que le moteur sonore soit connu. Confronté à Ambidex, il se répartit en trois statuts — et ce n’est pas un exercice de forme : deux lignes ne sont pas réalisables en l’état.</p>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Lignes</th><th>Porté par</th><th>État</th></tr></thead>
+            <tbody>
+              <tr><td>S1 à S4 — sélection</td><td>l’interface, via les messages de preset</td><td>réalisable</td></tr>
+              <tr><td>M1 à M4 — mélange</td><td>l’interface, via le message de morph</td><td>réalisable</td></tr>
+              <tr><td><strong>M5 — trois sources</strong></td><td><strong>personne</strong></td><td><strong>non réalisable en l’état</strong></td></tr>
+              <tr><td>R1 à R5 — retour d’information</td><td>l’interface seule</td><td>réalisable, aucune dépendance</td></tr>
+              <tr><td>Y1 — état au démarrage</td><td>l’interface seule</td><td>réalisable</td></tr>
+              <tr><td>Y2 — recevoir et émettre le son</td><td>Ambidex</td><td>acquis</td></tr>
+              <tr><td>Y3 — MIDI et USB</td><td>Ambidex</td><td>à vérifier, hors du contrat OSC</td></tr>
+              <tr><td>Y4 — pédale d’expression</td><td>personne</td><td>envisagé</td></tr>
+              <tr><td>Y5 — volume de sortie</td><td>personne, ou le système audio</td><td>envisagé</td></tr>
+              <tr><td>Y6 — remplacer une partie</td><td>l’interface seule</td><td>c’est l’architecture elle-même</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>M5 — pourquoi trois sources ne passent pas</h3>
+        <p>Ambidex fait tourner <strong>exactement deux moteurs sonores</strong>, nommés A et B, chacun chargé d’un preset. Un seul réglage les relie : un fondu horizontal qui va de l’un à l’autre.</p>
+
+<pre><code>Ce qu'Ambidex offre        Ce que M5 demande
+
+   A ──────── B                    A
+                                  ╱ ╲
+   un seul réglage               ╱   ╲
+   une dimension                B ─────C
+                                deux dimensions</code></pre>
+
+        <p>Une position entre deux sources tient dans un nombre. Une position entre trois sources en demande deux — c’est la différence entre un segment et une surface. Le contrat d’Ambidex n’expose qu’un nombre.</p>
+
+        <p>Ce n’est donc pas une limite du protocole, qu’on pourrait contourner en envoyant davantage de messages. C’est <strong>l’architecture du synthétiseur</strong> : il n’y a que deux moteurs à l’intérieur.</p>
+
+        <p class="status">Conséquence directe sur le design proposé dans l’onglet <a href="simulation.html#propose">Simulation</a> — le triangle de LED avec trois encodeurs et un joystick suppose trois sources et deux degrés de liberté. Tant que M5 n’est pas tranchée, ce design n’a pas de moteur capable de le suivre.</p>
+
+        <h3>Les quatre issues possibles</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Issue</th><th>Ce qu’elle coûte</th></tr></thead>
+            <tbody>
+              <tr><td>Retirer M5 du périmètre, rester à deux sources</td><td>rien, mais le design triangulaire tombe</td></tr>
+              <tr><td>Faire tourner deux instances d’Ambidex et mélanger leurs sorties</td><td>double la charge processeur, et le mélange reste à écrire</td></tr>
+              <tr><td>Modifier Ambidex pour trois moteurs</td><td>le recompiler, donc quitter le binaire fourni, donc changer de machine</td></tr>
+              <tr><td>Garder le triangle comme proposition d’interface, sans moteur</td><td>honnête, mais il faut le dire</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>La quatrième est tenable pour un travail d’interface homme-machine : l’objet du cours est le geste et le retour d’information, pas la synthèse. Mais elle doit être énoncée, pas subie.</p>
+
+        <p class="status">Question à poser au responsable du sujet, avec Y3, Y4 et Y5.</p>
       </div>
     </details>
 
@@ -167,8 +230,22 @@
         <p>Le réseau de neurones <strong>ne tourne pas sur l’instrument</strong>. Il tourne en amont, sur un serveur équipé de cartes graphiques, pendant des dizaines d’heures, et produit des milliers de fichiers audio.</p>
         <p>L’instrument, lui, ne fait que choisir le bon fichier et le jouer. C’est un échantillonneur ordinaire, d’une technologie courante depuis les années 1980. Ce sont ses fichiers qui sont extraordinaires.</p>
 
-        <h3>Pour ce projet</h3>
-        <p>Les sons interpolés d’Open NSynth Super ne sont plus distribués depuis l’archivage du dépôt en août 2025. Le banc d’essai utilise donc des enregistrements d’instruments réels, ce qui donne un mélange et non un morphing. Cela ne change rien au travail d’interface.</p>
+        <h3>Pour ce projet, le moteur est autre</h3>
+        <p>NSynth reste la référence du sujet, mais le moteur effectivement utilisé est <strong>Ambidex</strong>, fourni avec l’énoncé. Il ne fonctionne pas par réseau de neurones : il fait tourner deux synthétiseurs classiques en parallèle et passe de l’un à l’autre par un fondu.</p>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th></th><th>NSynth</th><th>Ambidex</th></tr></thead>
+            <tbody>
+              <tr><th>Méthode</th><td>interpolation apprise, hors ligne</td><td>fondu entre deux moteurs, en direct</td></tr>
+              <tr><th>À mi-chemin</th><td>un timbre intermédiaire inédit</td><td>les deux instruments superposés</td></tr>
+              <tr><th>Nombre de sources</th><td>deux</td><td>deux</td></tr>
+              <tr><th>Presets</th><td>fichiers audio pré-calculés</td><td>réglages du synthétiseur</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>La différence s’entend : à mi-course, Ambidex donne deux instruments en même temps là où NSynth donnait un instrument unique. <strong>Cela ne change rien au travail d’interface</strong> — le geste, la course, le retour visuel et la liaison sont les mêmes. Mais la promesse faite au musicien n’est pas tout à fait la même, et mieux vaut le dire que le laisser découvrir.</p>
       </div>
     </details>
 

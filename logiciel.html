@@ -24,286 +24,284 @@
 <main>
   <h1>Logiciel</h1>
 
-  <p class="lead">Ce programme lit des gestes, les transforme en nombres, et fait réagir la lumière et le son. Pour le voir fonctionner plutôt que le lire, passez par la <a href="simulation.html">simulation</a>.</p>
+  <p class="lead">Le moteur sonore de ce projet n’a pas été écrit ici. Il existait déjà. Ce qui a été écrit, c’est ce qui lit les gestes et lui parle — et toute la question du logiciel tient dans l’endroit exact où passe cette frontière.</p>
 
   <div class="overview">
     <h2>Vue d’ensemble</h2>
 
-<pre><code>   Les commandes  ──►  L'objet Banc  ──►  La jauge et l'audio
-   écrivent l'état     crans, slots,      lisent l'état
-                       note, modes
-                            │
-                            ▼  calculées à la demande
-                     Valeurs dérivées  ──►  (vers les sorties)
-                     valeur, poids,
-                     gains, intensités
-                     jamais stockées</code></pre>
+    <p>On dit couramment « le logiciel du projet ». Il y en a trois, et ils n’ont pas le même statut.</p>
 
-    <p>Un seul objet détient l’état. Tout le reste l’écrit ou le lit, sans jamais se parler directement. Les deux sorties ne se connaissent pas : remplacer le clavier par des encodeurs ne touche qu’au côté gauche.</p>
-
-    <h3>L’état, ce qui est réellement stocké</h3>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Attribut</th><th>Ce qu’il retient</th></tr></thead>
+        <thead><tr><th>Niveau</th><th>Quoi</th><th>Ce qu’on peut en faire</th></tr></thead>
         <tbody>
-          <tr><td><code>crans</code></td><td>le compte brut, comme le ferait un encodeur</td></tr>
-          <tr><td><code>slots</code></td><td>les deux instruments en cours</td></tr>
-          <tr><td><code>slot_actif</code></td><td>celui que les commandes de sélection modifient</td></tr>
-          <tr><td><code>hauteur</code></td><td>la note jouée</td></tr>
-          <tr><td><code>puissance_constante</code></td><td>le mode de gain</td></tr>
-          <tr><td><code>en_marche</code></td><td>le son tourne ou non</td></tr>
+          <tr><th>Écrit</th><td>l’interface — Python sur le Raspberry Pi</td><td>lire, modifier, déboguer, expliquer ligne à ligne</td></tr>
+          <tr><th>Exécuté</th><td>Ambidex — un binaire déjà construit</td><td>lancer, arrêter, lui envoyer des messages</td></tr>
+          <tr><th>Opaque</th><td>la synthèse à l’intérieur d’Ambidex</td><td>observer ses effets, rien de plus</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p>Six valeurs, et rien d’autre. La valeur normalisée, les poids, les gains et les intensités sont <strong>calculés à chaque lecture</strong>, jamais gardés : une valeur stockée peut se désynchroniser de ce dont elle dérive, une valeur recalculée ne peut jamais mentir.</p>
+<pre><code>┌─────────────── CE QU'ON ÉCRIT ───────────────┐
+│                                              │
+│    3 encodeurs ──► ÉTAT ──► 10 LED           │
+│                     │   └─► 2 écrans         │
+│                     ▼                        │
+│             client Ambidex                   │
+│     la seule partie qui connaît le synthé    │
+└──────────────────────┬───────────────────────┘
+                       │  OSC / UDP port 9000
+                       │  cinq messages        ◄── LA FRONTIÈRE
+                       ▼
+┌────────────── CE QU'ON EXÉCUTE ──────────────┐
+│          Ambidex ──► synthèse opaque         │
+└──────────────────────┬───────────────────────┘
+                       ▼
+                     le son</code></pre>
+
+    <p>Tout ce qui traverse cette frontière tient dans <strong>cinq messages</strong>. Un seul fichier de l’interface la touche ; le reste du code ignore jusqu’à l’existence d’Ambidex. C’est un choix, pas un hasard : si le moteur change un jour, un seul fichier est à réécrire.</p>
+
+    <p class="status">La distinction entre <em>écrit</em> et <em>exécuté</em> n’est pas une nuance de vocabulaire. Ce qu’on peut affirmer sur Ambidex ne vient que de deux sources : les cinq messages qu’il accepte, et ce qu’on entend. Toute autre affirmation serait une supposition.</p>
   </div>
 
   <h2>En détail</h2>
 
   <div class="sections">
 
-    <details id="contrat">
+    <details id="contrat" open>
       <summary>Contrat d’information</summary>
       <div class="details-body">
-        <p>Ce qui traverse chaque frontière, et rien de plus.</p>
+        <p>OSC — <em>Open Sound Control</em>. Chaque message porte une adresse écrite comme un chemin de fichier, suivie de paramètres typés. Le tout circule en UDP sur le port 9000.</p>
 
-        <h3>Ce qui monte, du geste vers l’état</h3>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Information</th><th>Origine</th><th>Nature</th></tr></thead>
+            <thead><tr><th>Sens</th><th>Message</th><th>Paramètre</th><th>Comportement</th></tr></thead>
             <tbody>
-              <tr><td>un cran de plus ou de moins</td><td>encodeur de poids</td><td>événement</td></tr>
-              <tr><td>slot visé</td><td>sélection</td><td>état, deux valeurs</td></tr>
-              <tr><td>instrument assigné</td><td>encodeurs de sélection</td><td>événement</td></tr>
-              <tr><td>démarrer ou arrêter</td><td>commande</td><td>bascule</td></tr>
-              <tr><td>note suivante ou précédente</td><td>commande</td><td>événement</td></tr>
-              <tr><td>mode de gain</td><td>commande</td><td>bascule</td></tr>
+              <tr><td>envoi</td><td><code>/ambidex/morph</code></td><td>réel, 0 à 1</td><td>rend la main aussitôt</td></tr>
+              <tr><td>envoi</td><td><code>/ambidex/slot/a/preset</code></td><td>entier</td><td>rend la main aussitôt</td></tr>
+              <tr><td>envoi</td><td><code>/ambidex/slot/b/preset</code></td><td>entier</td><td>rend la main aussitôt</td></tr>
+              <tr><td>demande</td><td>liste des presets</td><td>—</td><td>bloque jusqu’à 1 s, puis abandonne</td></tr>
+              <tr><td>demande</td><td>état courant</td><td>—</td><td>bloque jusqu’à 1 s, puis abandonne</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Ce qui descend, de l’état vers les sorties</h3>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Information</th><th>Destination</th></tr></thead>
-            <tbody>
-              <tr><td>intensité de chaque LED</td><td>la rangée lumineuse</td></tr>
-              <tr><td>gain de chaque voie</td><td>les canaux audio</td></tr>
-              <tr><td>instruments des deux slots</td><td>les écrans</td></tr>
-              <tr><td>note et mode en cours</td><td>l’affichage d’état</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p>Plus un message d’erreur qu’Ambidex renvoie de lui-même quand il refuse une commande.</p>
 
-        <h3>Ce qui ne traverse pas</h3>
-        <p>La jauge ne connaît pas les commandes. Les canaux audio ne connaissent pas la jauge. Aucune sortie ne sait d’où vient l’état qu’elle affiche.</p>
-        <p>C’est cette ignorance mutuelle qui permettra de remplacer le clavier par les encodeurs sans toucher au reste.</p>
-      </div>
-    </details>
+        <p><code>morph</code> va de 0, où l’on n’entend que le premier instrument, à 1, où l’on n’entend que le second. <strong>Ambidex lisse lui-même sur 50 ms</strong> — c’est ce qui évite le claquement quand la valeur saute.</p>
 
-    <details id="bloc">
-      <summary>Schéma bloc</summary>
-      <div class="details-body">
+        <h3>La règle de cadence</h3>
+        <p>C’est la conséquence la plus structurante du contrat, parce qu’elle décide de la forme du programme.</p>
 
-<pre><code>        clavier
-           │  codes de touches
-           ▼
-     ┌───────────┐
-     │  boucle   │  lit une commande, agit, redessine
-     └─────┬─────┘
-           │  appels de méthodes
-           ▼
-     ┌───────────┐
-     │   Banc    │  l'état : crans, slots, note, modes
-     └─────┬─────┘
-           │
-     ┌─────┴─────┬──────────────┐
-     ▼           ▼              ▼
-  index      dessiner       mélangeur
-  des sons   la jauge       audio
-     │           │              │
-     ▼           ▼              ▼
-  fichiers    affichage       casque</code></pre>
+<pre><code>DÉMARRAGE, une fois
+   l'interface demande  ──►  « quels presets as-tu ? »
+                        ◄──  douze presets
+   sans réponse en 1 s : l'interface démarre quand même
 
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Bloc</th><th>Rôle</th><th>Dépend de</th></tr></thead>
-            <tbody>
-              <tr><td><code>indexer</code></td><td>ranger les fichiers par instrument et hauteur</td><td>le système de fichiers</td></tr>
-              <tr><td><code>Banc</code></td><td>détenir l’état et calculer les valeurs dérivées</td><td>rien d’extérieur</td></tr>
-              <tr><td><code>dessiner</code></td><td>rendre la jauge et les diagnostics</td><td>l’affichage</td></tr>
-              <tr><td><code>boucle</code></td><td>lire une commande, agir, redessiner</td><td>l’affichage</td></tr>
-            </tbody>
-          </table>
-        </div>
+BOUCLE, jusqu'à 50 fois par seconde
+   l'interface envoie   ──►  morph 0.42
+   l'interface envoie   ──►  morph 0.43
+   l'interface envoie   ──►  morph 0.45
+   aucune attente, aucun accusé de réception</code></pre>
 
-        <h3>Le bloc qui ne touche à rien</h3>
-        <p><code>Banc</code> ne connaît ni l’affichage ni le système de fichiers. Il reçoit un index au départ et s’en sert, mais ne lit jamais un dossier lui-même. C’est ce qui permet de le tester sans terminal et sans carte son.</p>
-      </div>
-    </details>
+        <p><strong>On interroge au démarrage, on envoie librement ensuite.</strong> Une interrogation placée dans la boucle de lecture des encodeurs bloquerait l’interface une seconde entière à chaque tour. Elle paraîtrait cassée, alors que le programme serait simplement en train d’attendre poliment.</p>
 
-    <details id="logique">
-      <summary>Schéma logique</summary>
-      <div class="details-body">
-        <p>Ce qui doit rester vrai, quelle que soit la façon dont le code est écrit.</p>
-
-        <h3>La chaîne de transformation</h3>
-<pre><code>crans                    un compte, sans unité
-   │  ÷ course complète, puis écrêtage
-   ▼
-valeur                   une proportion, 0 à 1
-   │  répartition sur les voies
-   ▼
-poids                    des parts, somme = 1
-   │  racine carrée
-   ▼
-gains                    des facteurs d'amplitude</code></pre>
-
-        <p>Et en parallèle, depuis la même valeur : la position sur la jauge, puis l’intensité de chaque LED.</p>
-
-        <h3>Les règles toujours vraies</h3>
-        <ul>
-          <li><strong>G1</strong> — la somme des poids vaut 1</li>
-          <li><strong>G2</strong> — la somme des carrés des gains vaut 1, condition du niveau constant</li>
-          <li><strong>G3</strong> — un poids nul donne un gain nul</li>
-          <li><strong>G4</strong> — au plus une LED a une intensité intermédiaire</li>
-          <li><strong>G5</strong> — une LED d’indice inférieur est toujours supérieure ou égale à sa suivante</li>
-          <li><strong>G6</strong> — à l’arrêt, aucun canal n’émet</li>
-          <li><strong>G7</strong> — les crans peuvent sortir de la plage, la valeur jamais</li>
-        </ul>
-
-        <p>G2 est affichée en permanence sous le nom <strong>énergie</strong>. Elle doit valoir 1,00, et tombe à 0,50 au milieu de la course en mode naïf. C’est la règle rendue visible.</p>
-
-        <h3>Pourquoi la racine carrée</h3>
-        <p>Deux sons différents ne sont pas synchronisés : leurs amplitudes se retranchent par moments et s’ajoutent à d’autres. En moyenne, il ne reste que la somme des <strong>énergies</strong>, et l’énergie est le carré de l’amplitude.</p>
-        <p>Les poids se comportent donc comme des énergies, les gains comme des amplitudes. La racine carrée est le passage de l’un à l’autre. Sans elle, le niveau chute d’environ 3 dB au milieu de la course, précisément là où le réglage est le plus intéressant.</p>
-
-        <h3>Les paramètres</h3>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Paramètre</th><th>Nature</th></tr></thead>
-            <tbody>
-              <tr><td>fréquence d’échantillonnage</td><td>imposée par les fichiers</td></tr>
-              <tr><td>course complète, en crans</td><td>décision d’interface, à régler sous les doigts</td></tr>
-              <tr><td>nombre de LED</td><td>matériel</td></tr>
-              <tr><td>taille du tampon audio</td><td>arbitrage : court réduit le délai, long évite les coupures</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p>UDP n’accuse jamais réception : un message peut se perdre sans que personne le sache. Pour un morph envoyé cinquante fois par seconde, c’est sans conséquence — le suivant corrige. Pour un changement d’instrument, c’est à surveiller.</p>
       </div>
     </details>
 
     <details id="fonctionnel">
       <summary>Schéma fonctionnel</summary>
       <div class="details-body">
-        <p>Trois moments distincts, et c’est leur séparation qui importe : ce qui se fait une fois ne doit pas se refaire à chaque geste.</p>
+        <p>Du geste au son, et ce que chaque étape transforme.</p>
 
-        <h3>Au démarrage, une fois</h3>
-<pre><code>indexer les fichiers par instrument et hauteur
-        │
-choisir les instruments et la note
-        │
-créer l'objet Banc
-        │
-entrer dans la boucle</code></pre>
+<pre><code>ROTATION        CRANS         VALEUR       MESSAGE        SON
+physique    entier relatif     0 à 1         OSC
+    │             │              │             │            │
+    ▼             ▼              ▼             ▼            ▼
+l'encodeur   le décodeur    division par   le client    Ambidex
+produit 2    compte les     la course      envoie       synthétise
+signaux en   transitions    pleine
+quadrature                  échelle</code></pre>
 
-        <h3>À chaque geste sur le poids</h3>
-<pre><code>recevoir un cran
-        │
-l'ajouter au compte, écrêter
-        │
-normaliser les poids
-        │
-calculer la racine carrée de chaque poids
-        │
-envoyer un gain par voie, redessiner la jauge</code></pre>
+        <p>En parallèle, et sans qu’aucune des deux branches ne connaisse l’autre :</p>
 
-        <p>Aucun fichier n’est relu. Seuls les gains changent, et le changement est immédiat.</p>
+<pre><code>VALEUR ──► intensité des 10 LED ──► expandeur ──► rangée lumineuse
+SLOTS  ──► nom des instruments   ──► bus I2C  ──► les deux écrans</code></pre>
 
-        <h3>Les trois coûts distincts</h3>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Action</th><th>Ce qu’elle touche</th><th>Coût</th></tr></thead>
-            <tbody>
-              <tr><td>bouger les crans</td><td>les volumes des canaux</td><td>immédiat</td></tr>
-              <tr><td>changer d’instrument</td><td>relit un fichier, relance le canal</td><td>lecture disque</td></tr>
-              <tr><td>changer de note</td><td>relit tous les fichiers</td><td>lecture disque</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <p>Séparer ces trois cas évite de relire le disque à chaque cran. Les confondre rendrait le réglage saccadé.</p>
-
-        <h3>À l’arrêt</h3>
-        <p>Couper toutes les voies, puis fermer la carte son. Sans cette étape, le son continue après la fin du programme : la sortie garde son dernier état, exactement comme une LED.</p>
+        <h3>Une architecture centrée sur l’état</h3>
+        <p>Les entrées écrivent dans l’état, les sorties le lisent, et rien n’est stocké qui puisse se recalculer. Une valeur stockée peut se désynchroniser de ce dont elle dérive ; une valeur recalculée ne peut jamais mentir.</p>
+        <p>Les deux sorties s’ignorent mutuellement. Ajouter un afficheur ne touche à rien de ce qui existe.</p>
       </div>
     </details>
 
-    <details id="moteur">
-      <summary>Le moteur audio</summary>
+    <details id="architecture">
+      <summary>Architecture logicielle</summary>
       <div class="details-body">
-        <p>Le sous-système qui transforme un état d’interface en son. Il reçoit des instruments, des poids et une note ; il produit de l’audio. Il ne sait rien des encodeurs ni des LED.</p>
-
-        <h3>Le contrat</h3>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Sens</th><th>Information</th></tr></thead>
+            <thead><tr><th>Module</th><th>Rôle</th><th>Dépend de</th></tr></thead>
             <tbody>
-              <tr><td>Entrant</td><td>les instruments choisis pour chaque slot</td></tr>
-              <tr><td>Entrant</td><td>les poids, un par slot, de somme 1</td></tr>
-              <tr><td>Entrant</td><td>la note à jouer</td></tr>
-              <tr><td>Sortant</td><td>du son</td></tr>
+              <tr><td>client Ambidex</td><td><strong>traduit l’état en messages OSC</strong> — seul module qui connaît le synthé</td><td>python-osc, le réseau</td></tr>
+              <tr><td>lecture des encodeurs</td><td>compte les crans, détecte le sens</td><td>GPIO avec interruption</td></tr>
+              <tr><td>rangée de LED</td><td>convertit la valeur en dix intensités</td><td>expandeur MCP23017, I2C</td></tr>
+              <tr><td>écrans</td><td>affiche l’instrument de chaque slot</td><td>contrôleur SH1106, I2C</td></tr>
+              <tr><td>état</td><td>crans, slots, mode</td><td>rien</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>L’équation de sortie</h3>
-        <p>À chaque instant, chaque son est multiplié par son gain, et les résultats sont additionnés. Un seul nombre sort par instant : c’est ce qui fait qu’on entend un seul son et non plusieurs tenus séparés.</p>
+        <h3>Pourquoi les encodeurs ne passent pas par le bus</h3>
+        <p>Ils sont les seuls composants du système à être câblés en direct. Leur information est une <strong>séquence</strong> : le sens de rotation tient dans l’ordre d’arrivée des transitions des deux voies, pas dans leur valeur.</p>
+        <p>Une transition manquée ne retarde donc pas l’information, <strong>elle la falsifie</strong> — le décodeur compte un cran en arrière quand le bouton en a avancé trois, sans aucun moyen de s’en apercevoir. D’où le raccordement direct avec interruption, détaillé dans l’onglet <a href="cablage.html#encodeurs">Câblage</a>.</p>
 
-        <h3>Les deux sources possibles</h3>
+        <h3>Un périphérique manquant ne doit rien arrêter</h3>
+        <p>Chaque périphérique est initialisé derrière un garde : s’il répond absent, l’absence est signalée et le reste continue. Un écran débranché ne doit pas empêcher de tourner les boutons.</p>
+      </div>
+    </details>
+
+    <details id="binaire">
+      <summary>Ni écrit, ni compilé — exécuté</summary>
+      <div class="details-body">
+        <p>Ambidex n’a pas été compilé sur la machine du projet. C’est un exécutable déjà construit, récupéré tel quel. Cette situation n’est pas un raccourci : elle a été imposée, et elle laisse des traces dans ce qu’on peut affirmer.</p>
+
+        <h3>Pourquoi la compilation était impossible</h3>
+        <p>Ambidex est bâti sur une bibliothèque C++ d’audio temps réel. En C++, compiler un fichier ne consiste pas à traduire ce seul fichier : le préprocesseur y recopie d’abord tous les en-têtes inclus, et l’unité de traduction obtenue peut peser cent fois le fichier d’origine. Ici, un seul fichier demande <strong>plus d’un gigaoctet de mémoire vive</strong>.</p>
+
         <div class="table-scroll">
           <table>
-            <thead><tr><th></th><th>Enregistrements réels</th><th>Timbres interpolés</th></tr></thead>
+            <thead><tr><th></th><th>Besoin</th><th>Disponible</th></tr></thead>
             <tbody>
-              <tr><th>Repérage</th><td>par le nom du fichier</td><td>par calcul d’un index</td></tr>
-              <tr><th>Rendu à parts égales</th><td>deux instruments superposés</td><td>un timbre intermédiaire</td></tr>
-              <tr><th>Disponibilité</th><td>téléchargée</td><td>copie archivée, à confirmer</td></tr>
+              <tr><td>Mémoire vive par fichier compilé</td><td>plus de 1 Go</td><td>589 Mo</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p>Une seule fonction change entre les deux : celle qui va chercher les échantillons. Elle reçoit un instrument et une note, elle rend un tableau. Sa manière de le trouver lui appartient.</p>
+        <p>Le manque n’est pas de place disque mais de mémoire vive <em>pendant</em> l’opération. Le dépôt publiant un binaire déjà construit, le problème disparaît — en laissant trois conséquences.</p>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Conséquence</th><th>Ce que ça interdit</th></tr></thead>
+            <tbody>
+              <tr><td>lié à son architecture de processeur</td><td>ne se transporte pas tel quel sur un autre type de machine</td></tr>
+              <tr><td>non modifiable</td><td>aucune correction, aucun ajout de fonction</td></tr>
+              <tr><td>non inspectable</td><td>on ne sait ce qu’il fait qu’en lui parlant et en écoutant</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>C’est la position normale de quelqu’un qui conçoit une interface pour un instrument qu’il n’a pas écrit. L’énoncer clairement vaut mieux que de laisser croire à une maîtrise du moteur qui n’existe pas.</p>
+      </div>
+    </details>
+
+    <details id="non-exposee" class="todo">
+      <summary>Ce qu’Ambidex n’expose pas<span class="hint">question ouverte</span></summary>
+      <div class="details-body">
+        <p>Le cahier des charges initial listait trois fonctions qui ne correspondent à aucun des cinq messages.</p>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Fonction</th><th>Statut</th><th>Ce qu’il faudrait</th></tr></thead>
+            <tbody>
+              <tr><td>Volume général</td><td>envisagé</td><td>un message qu’Ambidex n’a pas, ou un réglage côté système audio</td></tr>
+              <tr><td>Effets</td><td>envisagé</td><td>aucune prise dans le contrat actuel</td></tr>
+              <tr><td>Pédale d’expression</td><td>envisagé</td><td>une entrée analogique, puis un message à inventer</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Mises de côté, pas supprimées. Ce n’est ni un oubli ni un renoncement : c’est un <strong>écart entre une spécification écrite avant de connaître le moteur, et l’interface que ce moteur offre réellement</strong>.</p>
+
+        <h3>Trois issues, qui ne coûtent pas le même travail</h3>
+        <ul>
+          <li>Les retirer du périmètre.</li>
+          <li>Faire passer le volume par le système audio de la machine plutôt que par Ambidex — faisable sans toucher au binaire.</li>
+          <li>Ajouter des messages à Ambidex — ce qui suppose de le recompiler, donc de quitter le binaire fourni, donc de changer de machine.</li>
+        </ul>
+
+        <p class="status">Question à poser. Tant qu’elle ne l’est pas, ces trois lignes restent en « envisagé ».</p>
+      </div>
+    </details>
+
+    <details id="physique">
+      <summary>Ce qui a été appris avant, et qui reste utile</summary>
+      <div class="details-body">
+        <p>Le travail sur la physique du son ne figure plus dans le code. Il n’est pas perdu : il a changé de rôle.</p>
+
+        <h3>Pourquoi le gain suit une racine carrée</h3>
+        <p>Deux sons différents ne sont pas synchronisés : leurs amplitudes se retranchent par moments et s’ajoutent à d’autres. En moyenne, il ne reste que la somme de leurs <strong>énergies</strong> — et l’énergie est le carré de l’amplitude.</p>
+        <p>Les proportions se comportent donc comme des énergies, les gains comme des amplitudes. La racine carrée est le passage de l’un à l’autre. Sans elle, le niveau chute d’environ 3 dB au milieu de la course, précisément là où le réglage est le plus intéressant.</p>
+
+        <h3>Ce calcul est maintenant à l’intérieur d’Ambidex</h3>
+        <p>Le connaître sert encore à deux choses, et ce sont deux choses concrètes.</p>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Usage</th><th>En pratique</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Vérifier</strong></td><td>si le niveau creuse au milieu du morph, Ambidex applique un gain naïf — et il faut le signaler, pas le subir</td></tr>
+              <tr><td><strong>Remplacer</strong></td><td>le jour où le moteur change, c’est la première ligne à réécrire</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Le savoir passe de « ce que je construis » à « ce que je comprends de ce que je pilote ».</p>
       </div>
     </details>
 
     <details id="vers-materiel">
       <summary>Vers le matériel</summary>
       <div class="details-body">
+        <p>Le vrai sujet du projet, et ce qui reste entièrement à faire : <strong>remplacer une à une les commandes clavier par des composants physiques</strong>.</p>
+
         <h3>Ce qui ne bougera pas</h3>
-        <p>L’objet <code>Banc</code> en entier : l’état, les valeurs dérivées, les règles, les gains. Il ne connaît déjà ni le clavier ni l’affichage.</p>
-        <p>La logique de jauge aussi : elle rend des réels entre 0 et 1, que l’affichage soit un caractère ou une LED.</p>
+        <p>L’état et les valeurs qui en dérivent. Ils ne connaissent déjà ni le clavier ni l’affichage. La logique de jauge non plus : elle rend des réels entre 0 et 1, que l’affichage soit un caractère ou une LED.</p>
+        <p>Le client Ambidex non plus. Il a été écrit, testé contre un faux serveur, puis branché sur le vrai sans qu’une seule ligne change.</p>
 
         <h3>Ce qui changera</h3>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Aujourd’hui</th><th>Demain</th></tr></thead>
             <tbody>
-              <tr><td>une touche fait <code>bouger(1)</code></td><td>un cran d’encodeur fait <code>bouger(1)</code></td></tr>
+              <tr><td>une touche fait avancer d’un cran</td><td>un cran d’encodeur fait avancer d’un cran</td></tr>
               <tr><td>la boucle attend une touche</td><td>la boucle ne doit plus attendre</td></tr>
               <tr><td>la jauge s’écrit en caractères</td><td>une fonction écrit sur les LED</td></tr>
-              <tr><td>la sélection se fait par numéro</td><td>deux encodeurs parcourent une liste</td></tr>
+              <tr><td>la sélection se fait par numéro</td><td>deux encodeurs parcourent la liste des presets</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p>La première ligne est la plus parlante : <strong>l’appel est déjà le bon</strong>. <code>bouger(1)</code> est exactement ce qu’un encodeur produira.</p>
+        <p>La première ligne est la plus parlante : <strong>l’appel est déjà le bon</strong>. Ce qu’une touche déclenche est exactement ce qu’un encodeur produira.</p>
 
         <h3>Le seul vrai travail restant</h3>
-        <p>Supprimer l’attente. La boucle actuelle bloque sur une touche ; il faudra qu’elle tourne en continu, lise ce qui a changé, et redessine. C’est le passage de la scrutation au traitement d’événements.</p>
+        <p>Supprimer l’attente. La boucle actuelle bloque sur une touche ; il faudra qu’elle tourne en continu, lise ce qui a changé et redessine. C’est le passage de la scrutation au traitement d’événements.</p>
 
-        <h3>La méthode retenue</h3>
-        <p>Une commande à la fois. On branche le composant, on le fait marcher, puis on supprime la touche correspondante. Le test est intégré : si la touche peut disparaître sans rien perdre, le composant fait le travail.</p>
+        <h3>La méthode</h3>
+        <p>Une commande à la fois. On branche le composant, on le fait marcher, puis on supprime la touche correspondante. <strong>Le test est intégré : si la touche peut disparaître sans rien perdre, le composant fait le travail.</strong></p>
+        <p>Trois encodeurs, deux écrans, une rangée de LED. Six remplacements, six fonctionnalités livrées.</p>
+      </div>
+    </details>
+
+    <details id="historique">
+      <summary>Ce que le changement a fait au projet</summary>
+      <div class="details-body">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th></th><th>Avant</th><th>Après</th></tr></thead>
+            <tbody>
+              <tr><th>Rôle de l’interface</th><td>l’instrument entier</td><td>une surface de contrôle</td></tr>
+              <tr><th>Qui fabrique le son</th><td>le code écrit ici</td><td>Ambidex</td></tr>
+              <tr><th>Ce qui appartient au projet</th><td>le geste, le mélange, la synthèse</td><td>le geste, la correspondance, le message</td></tr>
+              <tr><th>Banque de sons</th><td>à trouver et à charger</td><td>sans objet</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Le moteur audio existait déjà, et cela n’a été dit qu’en cours de route. La partie logicielle a donc été refaite sur cette base.</p>
+
+        <p>La frontière s’est <strong>clarifiée</strong>, elle ne s’est pas rétrécie. Pour un travail d’interface homme-machine, l’objet est l’interface, pas la synthèse. La contrainte tardive n’a pas amputé le projet — elle l’a recentré sur ce qu’il devait traiter.</p>
+
+        <p>Le travail mené avant reste consigné : recherche de la banque de sons, lecteur multi-échantillonné fonctionnel, banc d’essai en terminal, compréhension de la chaîne audio. C’est ce qui a permis de lire et comprendre le contrat d’Ambidex en une seule séance : le vocabulaire était déjà en place.</p>
       </div>
     </details>
 
