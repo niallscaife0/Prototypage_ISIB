@@ -8,6 +8,47 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
+
+<style>
+/* Vue système sur l'accueil uniquement */
+.system-intro { max-width:42rem; margin-bottom:2.1rem; }
+.system-flag { display:inline-block; font-size:.75rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); margin-bottom:.45rem; }
+.system-panel { border:1px solid var(--panel-edge); border-radius:12px; padding:1.15rem; margin:1rem 0 1.65rem; }
+.system-panel > :last-child { margin-bottom:0; }
+.system-sub { margin-top:-.25rem; color:var(--ink-quiet); font-size:.9rem; }
+.journey { list-style:none; padding:0; margin:1.1rem 0; max-width:none; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.45rem; counter-reset:journey; }
+.journey li { counter-increment:journey; margin:0; border:1px solid var(--panel-edge); background:var(--panel); border-radius:8px; padding:.7rem .55rem; font-size:.79rem; line-height:1.35; min-height:6rem; }
+.journey li::before { content:counter(journey,decimal-leading-zero); display:block; font-size:.72rem; color:var(--accent); margin-bottom:.4rem; font-weight:700; }
+.journey strong { display:block; font-size:.86rem; margin-bottom:.25rem; }
+.journey small { display:block; font-size:.73rem; color:var(--ink-quiet); }
+.system-map { display:grid; gap:.65rem; }
+.system-boundary { border:2px dashed var(--panel-edge); border-radius:12px; padding:.85rem; }
+.system-boundary h3 { margin:.1rem 0 .65rem; font-size:.88rem; font-weight:700; }
+.system-chips { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
+.system-chip { border:1px solid var(--panel-edge); background:var(--panel); border-radius:7px; padding:.6rem; font-size:.78rem; line-height:1.4; }
+.system-chip strong, .system-chip span { display:block; }
+.system-chip span { color:var(--ink-quiet); font-size:.72rem; }
+.system-chip.wide { grid-column:1/-1; }
+.system-connection { text-align:center; font-size:.79rem; color:var(--ink-quiet); line-height:1.4; padding:.1rem; }
+.system-connection strong { color:var(--ink); }
+.system-flow { text-align:center; font-weight:700; color:var(--accent); line-height:1.2; }
+.system-pi-grid { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.system-pi-grid .system-chip:nth-child(3) { grid-column:1/-1; }
+.system-pi-grid .system-chip:nth-child(4) { grid-column:1/-1; }
+.system-core { border-color:var(--accent); }
+.system-note { font-size:.81rem; color:var(--ink-quiet); margin:.7rem 0 0; }
+.system-responsibilities { width:100%; min-width:35rem; }
+.system-responsibilities td:first-child { font-weight:700; }
+.system-responsibilities td { font-size:.83rem; }
+.home-doors { margin:1.1rem 0 2.4rem; }
+@media (max-width:620px) {
+  .journey { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .journey li:last-child { grid-column:1/-1; min-height:0; }
+  .system-chips { grid-template-columns:1fr; }
+  .system-pi-grid { grid-template-columns:1fr; }
+  .system-pi-grid .system-chip:nth-child(3),.system-pi-grid .system-chip:nth-child(4) { grid-column:auto; }
+}
+</style>
 </head>
 <body>
 
@@ -24,22 +65,103 @@
 <main>
   <h1>Une interface physique pour un synthétiseur</h1>
 
-  <p class="lead">Un instrument qui fait glisser le timbre d’une guitare vers celui d’une flûte pendant qu’on joue. Ce projet en construit l’interface : les boutons qu’on tourne, les écrans qu’on lit, la lumière qui dit où l’on en est.</p>
+  <p class="lead">Concevoir une interface physique pour <strong>Ambidex</strong> : le musicien choisit deux presets, joue et règle progressivement le mélange sonore à l’aide d’encodeurs. Notre projet couvre la capture des gestes, la logique de commande, la communication OSC et le retour visuel ; <strong>Ambidex produit le son</strong>.</p>
 
-  <ul class="doors">
-    <li><a class="door" href="cablage.html">
-      <b>Câblage</b>
-      <span>Les composants, leurs liaisons, et pourquoi chacune a été choisie ainsi.</span>
-    </a></li>
-    <li><a class="door" href="logiciel.html">
-      <b>Logiciel</b>
-      <span>Comment un geste devient un nombre, puis un message envoyé au synthétiseur.</span>
-    </a></li>
-    <li><a class="door" href="simulation.html">
-      <b>Simulation</b>
-      <span>Manipuler l’interface dans le navigateur, sans rien installer.</span>
-    </a></li>
-  </ul>
+  <section class="system-intro" aria-labelledby="objectif">
+    <span class="system-flag">01 · Intention</span>
+    <h2 id="objectif">Ce que nous cherchons à permettre</h2>
+    <p>Rendre manipulables physiquement les choix de sons A et B et leur morphing, sans dépendre de l’interface graphique du synthétiseur. La qualité de cette interaction et les besoins réels du musicien restent à confronter à l’usage.</p>
+    <p class="status"><strong>Périmètre V1 :</strong> deux sources A/B. Le triangle à trois sources et le joystick décrits dans la simulation constituent une proposition distincte, non prise en charge par l’API OSC actuelle d’Ambidex.</p>
+  </section>
+
+  <section aria-labelledby="parcours">
+    <span class="system-flag">02 · Parcours utilisateur</span>
+    <h2 id="parcours">Un musicien explore deux sons</h2>
+    <p class="system-sub">Hypothèse H1 — parcours à observer, non besoin client confirmé.</p>
+    <ol class="journey" aria-label="Parcours utilisateur hypothétique">
+      <li><strong>Choisir A</strong><small>Tourner l’encodeur du premier slot ; lire son nom sur OLED A.</small></li>
+      <li><strong>Choisir B</strong><small>Parcourir les presets du second slot ; lire OLED B.</small></li>
+      <li><strong>Jouer</strong><small>Produire des notes avec l’entrée musicale reliée à Ambidex.</small></li>
+      <li><strong>Explorer</strong><small>Tourner l’encodeur de morph ; suivre les 10 LED.</small></li>
+      <li><strong>Comparer</strong><small>Écouter, ajuster A/B, puis recommencer.</small></li>
+    </ol>
+    <p class="system-note"><strong>À valider :</strong> contexte d’utilisation, ordre naturel des gestes, nécessité d’un chargement immédiat ou confirmé des presets, lisibilité du retour visuel et continuité perçue du morphing.</p>
+  </section>
+
+  <section aria-labelledby="systeme">
+    <span class="system-flag">03 · Architecture</span>
+    <h2 id="systeme">Schéma bloc du système</h2>
+    <p>Les cadres en pointillés indiquent des <strong>frontières de sous-systèmes</strong>. Les indications placées entre les cadres sont les interfaces qui les relient.</p>
+    <div class="system-panel">
+      <div class="system-map" role="img" aria-label="Architecture : musicien, interface physique avec trois encodeurs, deux écrans OLED et dix LED, Raspberry Pi 4 exécutant un programme Python, client OSC sur UDP port 9000, et synthétiseur Ambidex distinct réalisant la synthèse audio.">
+        <div class="system-chip wide" style="text-align:center"><strong>Musicien</strong><span>Gestes de sélection et morphing · écoute du résultat</span></div>
+        <div class="system-flow" aria-hidden="true">↓ gestes · ↑ informations visuelles</div>
+        <div class="system-boundary">
+          <h3>SOUS-SYSTÈME A · IHM physique</h3>
+          <div class="system-chips">
+            <div class="system-chip"><strong>Encodeur 1</strong><span>Preset A</span></div>
+            <div class="system-chip"><strong>Encodeur 2</strong><span>Preset B</span></div>
+            <div class="system-chip"><strong>Encodeur 3</strong><span>Morph A ↔ B</span></div>
+            <div class="system-chip"><strong>OLED A · 0x3C</strong><span>SH1106 · nom A</span></div>
+            <div class="system-chip"><strong>OLED B · 0x3D</strong><span>SH1106 · nom B</span></div>
+            <div class="system-chip"><strong>MCP23017 · 0x20</strong><span>10 sorties → 10 LED de jauge</span></div>
+          </div>
+        </div>
+        <div class="system-connection"><strong>GPIO directs ↓</strong> : transitions des encodeurs<br><strong>I²C ↑</strong> : données d’affichage OLED et commandes LED</div>
+        <div class="system-boundary system-core">
+          <h3>SOUS-SYSTÈME B · Raspberry Pi 4 — notre logiciel Python</h3>
+          <div class="system-pi-grid">
+            <div class="system-chip"><strong>Lecture GPIO</strong><span>Décodage des pas et du sens</span></div>
+            <div class="system-chip"><strong>Logique IHM</strong><span>Interprétation des gestes · choix A/B · morph</span></div>
+            <div class="system-chip"><strong>État / synchronisation</strong><span>Presets et morph connus ; cohérence des affichages</span></div>
+            <div class="system-chip"><strong>Adaptateurs de sortie</strong><span>OLED et LED via le bus I²C</span></div>
+            <div class="system-chip" style="grid-column:1/-1"><strong>Client OSC : send() / request()</strong><span>Prépare les messages, envoie les commandes et traite les réponses</span></div>
+          </div>
+        </div>
+        <div class="system-connection"><strong>↕ OSC sur UDP, port 9000</strong><br>Python → Ambidex : presets et morph · Ambidex → Python : liste, état et erreurs</div>
+        <div class="system-boundary">
+          <h3>SOUS-SYSTÈME C · Ambidex — logiciel externe</h3>
+          <div class="system-chips">
+            <div class="system-chip"><strong>OscServer</strong><span>Interface de commandes et réponses</span></div>
+            <div class="system-chip"><strong>Bibliothèque</strong><span>Presets des slots A et B</span></div>
+            <div class="system-chip"><strong>Moteurs Dexed</strong><span>Synthèse A + B, morph et effets</span></div>
+          </div>
+        </div>
+        <div class="system-flow" aria-hidden="true">↓ audio</div>
+        <div class="system-chip wide" style="text-align:center"><strong>Sortie sonore</strong><span>Le moteur Ambidex produit l’audio ; l’IHM ne synthétise pas</span></div>
+      </div>
+      <p class="system-note">Les sous-systèmes B et C peuvent être exécutés sur le <em>même</em> Raspberry Pi : la frontière OSC est une frontière entre logiciels, pas nécessairement entre deux machines. Le chemin MIDI/USB des notes n’est pas détaillé ici ; il devra être vérifié séparément.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="responsabilites">
+    <span class="system-flag">04 · Responsabilités</span>
+    <h2 id="responsabilites">Qui est responsable de quoi ?</h2>
+    <div class="table-scroll">
+      <table class="system-responsibilities">
+        <thead><tr><th>Sous-système</th><th>Responsabilité</th><th>Limite</th></tr></thead>
+        <tbody>
+          <tr><td>IHM physique</td><td>Produire des signaux de rotation et présenter les informations au musicien.</td><td>Ne calcule ni les presets ni le son.</td></tr>
+          <tr><td>Python / GPIO</td><td>Transformer les transitions en événements exploitables.</td><td>Ne détermine pas les sons audibles.</td></tr>
+          <tr><td>Logique IHM</td><td>Interpréter les gestes, choisir les commandes et garantir des valeurs bornées.</td><td>Ne réalise pas le traitement audio.</td></tr>
+          <tr><td>Client OSC</td><td>Traduire les intentions en messages OSC et recevoir les réponses.</td><td>Ne choisit pas les interactions utilisateur.</td></tr>
+          <tr><td>Ambidex</td><td>Charger les presets, calculer le morph et produire le son.</td><td>Ne lit pas directement nos encodeurs/OLED/LED.</td></tr>
+          <tr><td>Affichage</td><td>Présenter les noms A/B et la position du morph.</td><td>Ne constitue pas à lui seul une confirmation de commande reçue.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="system-note">Exemple de frontière : <code>set_preset("a", 3)</code> demande un changement à Ambidex. Une interrogation <code>state()</code> permet ensuite de vérifier le preset effectivement chargé. Le détail des messages est dans <a href="logiciel.html#contrat">Logiciel → Contrat d’information</a>.</p>
+  </section>
+
+  <section aria-labelledby="explorer">
+    <span class="system-flag">05 · Aller plus loin</span>
+    <h2 id="explorer">Explorer la réalisation</h2>
+    <ul class="doors home-doors">
+      <li><a class="door" href="cablage.html"><b>Câblage</b><span>Broches, encodeurs, bus I²C, MCP23017, écrans et LED.</span></a></li>
+      <li><a class="door" href="logiciel.html"><b>Logiciel</b><span>Modules Python, contrat OSC, gestion de l’état et communication avec Ambidex.</span></a></li>
+      <li><a class="door" href="simulation.html"><b>Simulation</b><span>Prototype actuel à deux sources et proposition expérimentale à trois sources.</span></a></li>
+    </ul>
+  </section>
 
   <h2>En détail</h2>
 
