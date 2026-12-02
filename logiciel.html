@@ -79,6 +79,7 @@
 
 </style>
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="diagram-viewer.css">
 </head>
 <body>
 
@@ -217,7 +218,15 @@ SLOTS  ──► nom des instruments   ──► bus I2C  ──► les deux éc
 <li class="ambidex"><i aria-hidden="true"></i>Ambidex</li>
 <li class="output"><i aria-hidden="true"></i>Sorties / affichage</li>
 </ul>
-        <div class="sequence-diagram-scroll" aria-label="Diagramme de séquence : sélection d’un preset A, depuis le musicien jusqu’à l’écran OLED">
+        <div class="diagram-viewer diagram-viewer--sequence" id="sequence-viewer-logiciel">
+        <div class="diagram-toolbar" role="toolbar" aria-label="Navigation du diagramme de séquence">
+          <span class="diagram-toolbar-label">Sélection d’un preset A · Échanges OSC</span>
+          <button type="button" data-view="minus" aria-label="Dézoomer">−</button>
+          <button type="button" data-view="plus" aria-label="Zoomer">+</button>
+          <button type="button" data-view="fit">Tout voir</button>
+          <button type="button" data-view="expand" aria-pressed="false">Agrandir</button>
+        </div>
+        <div class="diagram-viewport" tabindex="0" role="region" aria-label="Diagramme de séquence interactif. Glisser pour déplacer et utiliser les commandes pour zoomer">
 <pre class="mermaid">
 sequenceDiagram
     actor U as Musicien
@@ -245,6 +254,8 @@ sequenceDiagram
     P-&gt;&gt;D: Afficher le nom confirmé
 </pre>
         </div>
+        <div class="diagram-viewer-hint"><span data-viewer-status aria-live="polite">Vue globale</span> · Glisser pour déplacer · Ctrl + molette pour zoomer · Échap pour fermer</div>
+      </div>
         <p class="status"><strong>Hypothèse d’interaction :</strong> un cran charge directement le preset suivant. On pourra décider de demander une confirmation avant chargement.</p>
         <p>Le parcours met en évidence les deux sens de communication : <strong>une commande OSC vers Ambidex</strong>, puis <strong>une interrogation de l’état</strong> pour mettre à jour le nom affiché. Une commande envoyée ne constitue pas, à elle seule, une confirmation de changement.</p>
       </div>
@@ -460,13 +471,16 @@ sequenceDiagram
     sequenceNumberColor:"#203749", fontFamily:"Space Grotesk, sans-serif"
   };
   mermaid.initialize({
-    startOnLoad:true,
+    startOnLoad:false,
     securityLevel:"strict",
     theme:"base",
     themeVariables:palette,
     flowchart:{useMaxWidth:false,htmlLabels:true,curve:"basis",nodeSpacing:35,rankSpacing:48},
     sequence:{useMaxWidth:false,mirrorActors:false,actorMargin:65,messageMargin:43,boxMargin:12}
   });
+  await mermaid.run({querySelector:".mermaid"});
+  const {initializeDiagramViewer}=await import("./diagram-viewer.js");
+  initializeDiagramViewer("sequence-viewer-logiciel");
 </script>
 </body>
 </html>
