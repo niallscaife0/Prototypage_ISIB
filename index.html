@@ -116,6 +116,7 @@
 }
 
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 
@@ -224,16 +225,6 @@ flowchart TB
     I2C --&gt;|"I²C"| X
     OSC &lt;--&gt;|"OSC / UDP 9000&lt;br/&gt;Commandes et requêtes d'état"| SRV
         
-    class U, E1,E2,E3 input;
-    class G,C,S,I2C python;
-    class OSC osc;
-    class SRV,LIB,A,B,MIX ambidex;
-    class O1,O2,X,L,AUDIO output;
-    classDef input fill:#f9e5ca,color:#52330f,stroke:#bf822c,stroke-width:2px;
-    classDef python fill:#dcebfc,color:#173e72,stroke:#417cc5,stroke-width:2px;
-    classDef osc fill:#bceee7,color:#064b47,stroke:#087f77,stroke-width:3px;
-    classDef ambidex fill:#ebdff9,color:#4d2a80,stroke:#9065c4,stroke-width:2px;
-    classDef output fill:#dbf0df,color:#245e35,stroke:#4a9d60,stroke-width:2px;
 </pre>
       </div>
       <p class="system-note"><strong>Lecture du schéma :</strong> les encodeurs transmettent des transitions au programme Python par GPIO ; Python lit les gestes, traite l'état et émet les commandes OSC ; Ambidex reçoit les messages, gère les presets et produit le son ; les OLED et LED reçoivent leurs informations depuis Python par I²C. Les réponses d’Ambidex remontent dans l’autre sens via OSC.</p>
@@ -527,7 +518,7 @@ sequenceDiagram
 
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = true; // Cohérence avec la matière bleu-gris globale, indépendante du système d’exploitation
   const palette = dark ? {
     background:"#1b2937", primaryColor:"#243c53", primaryTextColor:"#f2f8fc",
     primaryBorderColor:"#7195b4", secondaryColor:"#2b354e",
