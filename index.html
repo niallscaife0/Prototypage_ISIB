@@ -51,6 +51,70 @@
  .architecture-scroll { overflow-x:auto; overflow-y:hidden; width:100%; background:var(--surface); border:1px solid var(--panel-edge); border-radius:8px; padding:.7rem; }
 .architecture-scroll .mermaid { min-width:720px; margin:0; border:0; padding:0; background:transparent; color:var(--ink); }
 .architecture-scroll svg { max-width:none !important; height:auto; display:block; margin:0 auto; }
+
+/* Instrument glass / natural light: restrained materiality, explicit system colors */
+:root {
+  --glass-ambient: rgba(130, 173, 211, .13);
+  --glass-body: rgba(244, 249, 253, .70);
+  --glass-line: rgba(78, 118, 144, .34);
+  --glass-ink: #1b2b39;
+  --glass-muted: #40586b;
+  --glass-highlight: rgba(255,255,255,.82);
+  --color-input:#b76a22;
+  --color-python:#2b66ae;
+  --color-osc:#087f77;
+  --color-ambidex:#7446b3;
+  --color-output:#32814d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-ambient: rgba(93, 150, 195, .13);
+    --glass-body: rgba(28, 43, 58, .83);
+    --glass-line: rgba(151, 185, 210, .27);
+    --glass-ink: #f0f7fc;
+    --glass-muted: #c7d7e3;
+    --glass-highlight: rgba(255,255,255,.13);
+    --color-input:#f6bf7d;
+    --color-python:#93c4ff;
+    --color-osc:#79e6d8;
+    --color-ambidex:#ceb2ff;
+    --color-output:#94e6ac;
+  }
+}
+.system-panel,
+.sequence-diagram-scroll,
+.architecture-scroll {
+  background:
+    radial-gradient(ellipse at 12% 0%, var(--glass-ambient), transparent 57%),
+    linear-gradient(132deg, var(--glass-highlight), transparent 30%),
+    var(--glass-body) !important;
+  border: 1px solid var(--glass-line) !important;
+  border-radius: 17px !important;
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 17px 36px rgba(0,0,0,.09);
+  backdrop-filter: blur(13px) saturate(115%);
+  -webkit-backdrop-filter: blur(13px) saturate(115%);
+  color: var(--glass-ink);
+}
+.architecture-scroll, .sequence-diagram-scroll { padding: 1rem !important; }
+.architecture-scroll .mermaid,
+.sequence-diagram-scroll pre.mermaid { background: transparent !important; }
+.architecture-scroll svg,
+.sequence-diagram-scroll svg { filter: drop-shadow(0 6px 12px rgba(0,0,0,.06)); }
+.architecture-scroll svg text,
+.sequence-diagram-scroll svg text { paint-order: normal; }
+.diagram-key { display:flex; flex-wrap:wrap; gap:.55rem 1rem; margin:.6rem 0 1rem; padding:0; list-style:none; max-width:none; }
+.diagram-key li { display:flex; align-items:center; gap:.4rem; margin:0; font-size:.8rem; color:var(--ink); }
+.diagram-key i { display:block; width:.72rem; height:.72rem; border-radius:50%; background:var(--mark); box-shadow:0 0 0 3px color-mix(in srgb,var(--mark) 15%,transparent); flex:0 0 auto; }
+.diagram-key .input { --mark:var(--color-input); }
+.diagram-key .python { --mark:var(--color-python); }
+.diagram-key .osc { --mark:var(--color-osc); }
+.diagram-key .ambidex { --mark:var(--color-ambidex); }
+.diagram-key .output { --mark:var(--color-output); }
+@media (prefers-reduced-motion: no-preference) {
+  .architecture-scroll,.sequence-diagram-scroll { transition:box-shadow .24s ease,border-color .24s ease; }
+  .architecture-scroll:hover,.sequence-diagram-scroll:hover { box-shadow:inset 0 1px 0 var(--glass-highlight),0 20px 42px rgba(0,0,0,.13); }
+}
+
 </style>
 </head>
 <body>
@@ -96,6 +160,13 @@
     <h2 id="systeme">Schéma bloc complet — IHM physique, Python et Ambidex</h2>
     <p>Cette représentation est le <strong>schéma de référence de la V1 à deux sources</strong>. Elle montre séparément les composants physiques, ce que fait notre programme sur le Raspberry Pi et ce qui appartient au logiciel Ambidex. <strong>Les flèches identifient les liaisons et le sens des échanges.</strong></p>
     <div class="system-panel">
+      <ul class="diagram-key" aria-label="Légende des couleurs">
+<li class="input"><i aria-hidden="true"></i>Entrées physiques</li>
+<li class="python"><i aria-hidden="true"></i>Python / logique IHM</li>
+<li class="osc"><i aria-hidden="true"></i>Communication OSC</li>
+<li class="ambidex"><i aria-hidden="true"></i>Ambidex</li>
+<li class="output"><i aria-hidden="true"></i>Sorties / affichage</li>
+</ul>
       <div class="architecture-scroll" aria-label="Schéma bloc complet du système, défilement horizontal possible sur petit écran">
         <pre class="mermaid">
 flowchart TB
@@ -152,7 +223,18 @@ flowchart TB
     I2C --&gt;|"I²C"| O2
     I2C --&gt;|"I²C"| X
     OSC &lt;--&gt;|"OSC / UDP 9000&lt;br/&gt;Commandes et requêtes d'état"| SRV
-        </pre>
+        
+    class U, E1,E2,E3 input;
+    class G,C,S,I2C python;
+    class OSC osc;
+    class SRV,LIB,A,B,MIX ambidex;
+    class O1,O2,X,L,AUDIO output;
+    classDef input fill:#f9e5ca,color:#52330f,stroke:#bf822c,stroke-width:2px;
+    classDef python fill:#dcebfc,color:#173e72,stroke:#417cc5,stroke-width:2px;
+    classDef osc fill:#bceee7,color:#064b47,stroke:#087f77,stroke-width:3px;
+    classDef ambidex fill:#ebdff9,color:#4d2a80,stroke:#9065c4,stroke-width:2px;
+    classDef output fill:#dbf0df,color:#245e35,stroke:#4a9d60,stroke-width:2px;
+</pre>
       </div>
       <p class="system-note"><strong>Lecture du schéma :</strong> les encodeurs transmettent des transitions au programme Python par GPIO ; Python lit les gestes, traite l'état et émet les commandes OSC ; Ambidex reçoit les messages, gère les presets et produit le son ; les OLED et LED reçoivent leurs informations depuis Python par I²C. Les réponses d’Ambidex remontent dans l’autre sens via OSC.</p>
       <p class="system-note"><strong>Frontière logicielle ≠ frontière entre machines :</strong> Python et Ambidex peuvent fonctionner sur le même Raspberry Pi, tout en restant deux programmes distincts. Les blocs internes de Python décrivent l'architecture cible : ils ne signifient pas que chaque module est déjà implémenté.</p>
@@ -442,13 +524,44 @@ sequenceDiagram
 </footer>
 
 
+
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const palette = dark ? {
+    background:"#1b2937", primaryColor:"#243c53", primaryTextColor:"#f2f8fc",
+    primaryBorderColor:"#7195b4", secondaryColor:"#2b354e",
+    tertiaryColor:"#203e3e", lineColor:"#c5d6e2",
+    mainBkg:"#20364b", textColor:"#eef6fc",
+    clusterBkg:"#1b2b3a", clusterBorder:"#68849e",
+    actorBkg:"#29465e", actorBorder:"#8cb6d2", actorTextColor:"#ffffff",
+    actorLineColor:"#9db4c6", signalColor:"#d2e6f4",
+    signalTextColor:"#edf6fc", labelBoxBkgColor:"#27394c",
+    labelTextColor:"#ffffff", labelColor:"#ffffff",
+    noteBkgColor:"#29473f", noteTextColor:"#f4fffa",
+    noteBorderColor:"#79d9af", activationBkgColor:"#37687b",
+    sequenceNumberColor:"#ffffff", fontFamily:"Space Grotesk, sans-serif"
+  } : {
+    background:"#f1f7fa", primaryColor:"#e4f0fa", primaryTextColor:"#193446",
+    primaryBorderColor:"#6d94af", secondaryColor:"#edf0fb",
+    tertiaryColor:"#dcf2eb", lineColor:"#38596e",
+    mainBkg:"#edf4f9", textColor:"#1b3444",
+    clusterBkg:"#eef6fb", clusterBorder:"#7a9bb5",
+    actorBkg:"#e2eff8", actorBorder:"#487da3", actorTextColor:"#18344a",
+    actorLineColor:"#657f95", signalColor:"#355c75",
+    signalTextColor:"#193c51", labelBoxBkgColor:"#f2f8fc",
+    labelTextColor:"#193446", labelColor:"#193446",
+    noteBkgColor:"#e5f5ec", noteTextColor:"#173c2c",
+    noteBorderColor:"#5b9b75", activationBkgColor:"#a1d2dd",
+    sequenceNumberColor:"#203749", fontFamily:"Space Grotesk, sans-serif"
+  };
   mermaid.initialize({
-    startOnLoad: true,
-    securityLevel: "strict",
-    theme: "neutral",
-    flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis", nodeSpacing: 30, rankSpacing: 45 }
+    startOnLoad:true,
+    securityLevel:"strict",
+    theme:"base",
+    themeVariables:palette,
+    flowchart:{useMaxWidth:false,htmlLabels:true,curve:"basis",nodeSpacing:35,rankSpacing:48},
+    sequence:{useMaxWidth:false,mirrorActors:false,actorMargin:65,messageMargin:43,boxMargin:12}
   });
 </script>
 </body>
