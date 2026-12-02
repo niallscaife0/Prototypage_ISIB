@@ -1,0 +1,20 @@
+/* Diagram viewer V0 — independent of Mermaid content */
+.diagram-viewer { position:relative; border:1px solid rgba(163,205,225,.30); border-radius:17px; overflow:hidden; background:radial-gradient(ellipse at 18% 0%,rgba(113,169,200,.13),transparent 64%),#182c3d; }
+.diagram-toolbar { position:relative; z-index:4; display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; padding:.7rem; background:rgba(35,58,75,.94); border-bottom:1px solid rgba(169,203,225,.24); }
+.diagram-toolbar-label { font-weight:600; color:#eaf4fb; margin-right:auto; font-size:.86rem; }
+.diagram-toolbar button { font:inherit; font-size:.79rem; font-weight:500; cursor:pointer; padding:.48rem .7rem; min-height:36px; border-radius:8px; border:1px solid rgba(171,209,231,.32); background:rgba(67,94,115,.45); color:#f0f8fc; }
+.diagram-toolbar button:hover,.diagram-toolbar button:focus-visible { background:rgba(109,157,179,.38); border-color:#9ddcd5; }
+.diagram-toolbar button:disabled {opacity:.4;cursor:not-allowed;}
+.diagram-toolbar button[aria-pressed="true"] {border-color:#9ce7de; background:rgba(111,194,183,.22);}
+.diagram-viewport { height:clamp(340px,51vw,540px); position:relative; overflow:hidden; touch-action:pan-y; cursor:grab; }
+.diagram-viewport[data-dragging="true"] { cursor:grabbing; user-select:none; }
+.diagram-viewport .mermaid { margin:0!important; padding:0!important; border:0!important; min-width:0!important; width:100%; height:100%; background:transparent!important; }
+.diagram-viewport .mermaid svg {display:block; width:100%!important; height:100%!important; max-width:none!important; min-width:0!important; overflow:visible; touch-action:inherit; filter:none; }
+.diagram-viewer-hint {font-size:.77rem; color:#c8dce8; padding:.55rem .85rem; border-top:1px solid rgba(171,209,231,.18);background:rgba(29,48,65,.65);}
+.diagram-viewer.is-expanded {position:fixed; z-index:1000; inset:0; width:100vw; height:100dvh; border-radius:0; display:flex; flex-direction:column; background:#142635; }
+.diagram-viewer.is-expanded .diagram-viewport {height:auto;flex:1;min-height:0;touch-action:none;}
+.diagram-viewer.is-expanded .diagram-toolbar {padding:.8rem clamp(.8rem,3vw,2rem);}
+body.diagram-viewer-open {overflow:hidden;}
+.diagram-viewer .diagram-viewport:focus-visible {outline:3px solid #9deee3;outline-offset:-4px;}
+@media (max-width:620px) {.diagram-toolbar-label { flex-basis:100%;} .diagram-toolbar button {flex:1;} .diagram-viewer.is-expanded .diagram-toolbar-label {flex-basis:auto;} }
+@media (prefers-reduced-motion:reduce) {.diagram-viewer * {transition:none!important;}}
