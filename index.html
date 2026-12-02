@@ -99,59 +99,59 @@
       <div class="architecture-scroll" aria-label="Schéma bloc complet du système, défilement horizontal possible sur petit écran">
         <pre class="mermaid">
 flowchart TB
-    U["UTILISATEUR<br/>Tourne les encodeurs, joue des notes"]
+    U["UTILISATEUR&lt;br/&gt;Tourne les encodeurs, joue des notes"]
 
     subgraph HW["1 — IHM PHYSIQUE"]
         direction LR
-        E1["ENC1<br/>Sélection preset A"]
-        E2["ENC2<br/>Sélection preset B"]
-        E3["ENC3<br/>Position morph"]
-        O1["OLED A<br/>SH1106 · 0x3C"]
-        O2["OLED B<br/>SH1106 · 0x3D"]
-        X["MCP23017<br/>Expandeur · 0x20"]
-        L["10 LED<br/>Jauge du morph"]
-        X -->|"10 sorties"| L
+        E1["ENC1&lt;br/&gt;Sélection preset A"]
+        E2["ENC2&lt;br/&gt;Sélection preset B"]
+        E3["ENC3&lt;br/&gt;Position morph"]
+        O1["OLED A&lt;br/&gt;SH1106 · 0x3C"]
+        O2["OLED B&lt;br/&gt;SH1106 · 0x3D"]
+        X["MCP23017&lt;br/&gt;Expandeur · 0x20"]
+        L["10 LED&lt;br/&gt;Jauge du morph"]
+        X --&gt;|"10 sorties"| L
     end
 
     subgraph PI["2 — RASPBERRY PI 4"]
         direction TB
-        G["Entrées GPIO<br/>Décodage des encodeurs"]
-        C["main.py<br/>Logique de contrôle IHM"]
-        S["Gestion de l'état<br/>Presets A/B · morph · synchronisation"]
-        OSC["ambidex_osc.py<br/>Client OSC<br/>send / request"]
-        I2C["Sorties I²C<br/>Affichage OLED + LED"]
-        G --> C
-        C <--> S
-        S <--> OSC
-        S --> I2C
+        G["Entrées GPIO&lt;br/&gt;Décodage des encodeurs"]
+        C["main.py&lt;br/&gt;Logique de contrôle IHM"]
+        S["Gestion de l'état&lt;br/&gt;Presets A/B · morph · synchronisation"]
+        OSC["ambidex_osc.py&lt;br/&gt;Client OSC&lt;br/&gt;send / request"]
+        I2C["Sorties I²C&lt;br/&gt;Affichage OLED + LED"]
+        G --&gt; C
+        C &lt;--&gt; S
+        S &lt;--&gt; OSC
+        S --&gt; I2C
     end
 
     subgraph AMB["3 — AMBIDEX : LOGICIEL EXTERNE"]
         direction TB
-        SRV["OscServer<br/>Réception / réponse OSC"]
-        LIB["PresetLibrary<br/>Bibliothèque de presets"]
+        SRV["OscServer&lt;br/&gt;Réception / réponse OSC"]
+        LIB["PresetLibrary&lt;br/&gt;Bibliothèque de presets"]
         A["Moteur Dexed A"]
         B["Moteur Dexed B"]
-        MIX["Morph / FX<br/>Traitement audio"]
+        MIX["Morph / FX&lt;br/&gt;Traitement audio"]
         AUDIO["Sortie audio"]
-        SRV --> LIB
-        LIB --> A
-        LIB --> B
-        A --> MIX
-        B --> MIX
-        MIX --> AUDIO
+        SRV --&gt; LIB
+        LIB --&gt; A
+        LIB --&gt; B
+        A --&gt; MIX
+        B --&gt; MIX
+        MIX --&gt; AUDIO
     end
 
-    U --> E1
-    U --> E2
-    U --> E3
-    E1 -->|"GPIO 17 / 27"| G
-    E2 -->|"GPIO 22 / 23"| G
-    E3 -->|"GPIO 24 / 25"| G
-    I2C -->|"I²C"| O1
-    I2C -->|"I²C"| O2
-    I2C -->|"I²C"| X
-    OSC <-->|"OSC / UDP 9000<br/>Commandes et requêtes d'état"| SRV
+    U --&gt; E1
+    U --&gt; E2
+    U --&gt; E3
+    E1 --&gt;|"GPIO 17 / 27"| G
+    E2 --&gt;|"GPIO 22 / 23"| G
+    E3 --&gt;|"GPIO 24 / 25"| G
+    I2C --&gt;|"I²C"| O1
+    I2C --&gt;|"I²C"| O2
+    I2C --&gt;|"I²C"| X
+    OSC &lt;--&gt;|"OSC / UDP 9000&lt;br/&gt;Commandes et requêtes d'état"| SRV
         </pre>
       </div>
       <p class="system-note"><strong>Lecture du schéma :</strong> les encodeurs transmettent des transitions au programme Python par GPIO ; Python lit les gestes, traite l'état et émet les commandes OSC ; Ambidex reçoit les messages, gère les presets et produit le son ; les OLED et LED reçoivent leurs informations depuis Python par I²C. Les réponses d’Ambidex remontent dans l’autre sens via OSC.</p>
@@ -160,8 +160,45 @@ flowchart TB
     <p class="status"><strong>Statut :</strong> représentation fonctionnelle de l'architecture visée, pas preuve de réalisation matérielle complète. Sur le banc, le contrôle du morph et la jauge de 10 LED ont été expérimentés ; les sélections A/B, les deux OLED et la chaîne OSC complète doivent encore être vérifiées ensemble.</p>
   </section>
 
-    <section aria-labelledby="responsabilites">
-    <span class="system-flag">04 · Responsabilités</span>
+    <section aria-labelledby="sequence">
+    <span class="system-flag">04 · Parcours d'une commande</span>
+    <h2 id="sequence">Exemple : sélectionner un preset A</h2>
+    <p>Ce deuxième schéma reprend le <strong>diagramme de séquence d'origine</strong> : il distingue le geste du musicien, les composants traversés, les messages OSC et la mise à jour de l'écran.</p>
+    <div class="system-panel">
+      <div class="architecture-scroll" aria-label="Diagramme de séquence : musicien, encodeur A, Python IHM, client OSC, Ambidex, OLED A">
+        <pre class="mermaid">
+sequenceDiagram
+    actor U as Musicien
+    participant E as Encodeur A
+    participant P as Python IHM
+    participant O as Client OSC
+    participant A as Ambidex
+    participant D as OLED A
+
+    P-&gt;&gt;O: Demander la liste des presets
+    O-&gt;&gt;A: /ambidex/presets/list
+    A--&gt;&gt;O: /ambidex/presets
+    O--&gt;&gt;P: Noms et indices
+
+    U-&gt;&gt;E: Tourne d'un cran
+    E-&gt;&gt;P: Événement +1
+    P-&gt;&gt;P: Choisir l'indice suivant
+    P-&gt;&gt;O: set_preset("a", index)
+    O-&gt;&gt;A: /ambidex/slot/a/preset
+
+    P-&gt;&gt;O: Demander l'état
+    O-&gt;&gt;A: /ambidex/state
+    A--&gt;&gt;O: Presets A/B + morph
+    O--&gt;&gt;P: État actuel
+    P-&gt;&gt;D: Afficher le nom confirmé
+        </pre>
+      </div>
+      <p class="system-note"><strong>Hypothèse d'interaction :</strong> un cran charge directement le preset suivant. On pourra remplacer ce geste par une sélection avec confirmation. La réponse à la demande d'état permet de mettre à jour le nom affiché selon l'état observé.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="responsabilites">
+    <span class="system-flag">05 · Responsabilités</span>
     <h2 id="responsabilites">Qui est responsable de quoi ?</h2>
     <div class="table-scroll">
       <table class="system-responsibilities">
@@ -180,7 +217,7 @@ flowchart TB
   </section>
 
   <section aria-labelledby="explorer">
-    <span class="system-flag">05 · Aller plus loin</span>
+    <span class="system-flag">06 · Aller plus loin</span>
     <h2 id="explorer">Explorer la réalisation</h2>
     <ul class="doors home-doors">
       <li><a class="door" href="cablage.html"><b>Câblage</b><span>Broches, encodeurs, bus I²C, MCP23017, écrans et LED.</span></a></li>
