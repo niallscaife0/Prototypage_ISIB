@@ -12,6 +12,8 @@ export function initializeDiagramViewer(id) {
   if (!parse || parse.length!==4 || !parse.every(Number.isFinite) || parse[2]<=0 || parse[3]<=0) return;
   const original={x:parse[0],y:parse[1],w:parse[2],h:parse[3]};
   let current={...original}, fitBox={...original}, zoom=1, expanded=false, drag=null;
+  const anchor=document.createComment("diagram viewer original position");
+  root.parentNode.insertBefore(anchor,root);
   const expandBtn=root.querySelector('[data-view="expand"]'), status=root.querySelector("[data-viewer-status]");
   const apply=()=>svg.setAttribute("viewBox", [current.x,current.y,current.w,current.h].join(" "));
   const fit=()=>{
@@ -38,10 +40,10 @@ export function initializeDiagramViewer(id) {
   root.querySelector('[data-view="plus"]').addEventListener("click",()=>scale(1.35));
   root.querySelector('[data-view="minus"]').addEventListener("click",()=>scale(1/1.35));
   root.querySelector('[data-view="fit"]').addEventListener("click",fit);
-  const close=()=>{expanded=false;root.classList.remove("is-expanded");document.body.classList.remove("diagram-viewer-open");expandBtn.textContent="Agrandir";expandBtn.setAttribute("aria-pressed","false");requestAnimationFrame(fit);expandBtn.focus();};
+  const close=()=>{expanded=false;root.classList.remove("is-expanded");document.body.classList.remove("diagram-viewer-open");anchor.parentNode.insertBefore(root,anchor.nextSibling);expandBtn.textContent="Agrandir";expandBtn.setAttribute("aria-pressed","false");requestAnimationFrame(fit);expandBtn.focus();};
   expandBtn.addEventListener("click",()=>{
     if(expanded){close();return;}
-    expanded=true;root.classList.add("is-expanded");document.body.classList.add("diagram-viewer-open");
+    expanded=true;document.body.appendChild(root);root.classList.add("is-expanded");document.body.classList.add("diagram-viewer-open");
     expandBtn.textContent="Fermer";expandBtn.setAttribute("aria-pressed","true");requestAnimationFrame(fit);
   });
   document.addEventListener("keydown",ev=>{
