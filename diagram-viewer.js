@@ -15,6 +15,7 @@ export function initializeDiagramViewer(id) {
   const anchor=document.createComment("diagram viewer original position");
   root.parentNode.insertBefore(anchor,root);
   const expandBtn=root.querySelector('[data-view="expand"]'), status=root.querySelector("[data-viewer-status]");
+  const defaultExpandLabel=expandBtn.textContent;
   const apply=()=>svg.setAttribute("viewBox", [current.x,current.y,current.w,current.h].join(" "));
   const fit=()=>{
     const rect=viewport.getBoundingClientRect();
@@ -40,7 +41,7 @@ export function initializeDiagramViewer(id) {
   root.querySelector('[data-view="plus"]').addEventListener("click",()=>scale(1.35));
   root.querySelector('[data-view="minus"]').addEventListener("click",()=>scale(1/1.35));
   root.querySelector('[data-view="fit"]').addEventListener("click",fit);
-  const close=()=>{expanded=false;root.classList.remove("is-expanded");document.body.classList.remove("diagram-viewer-open");anchor.parentNode.insertBefore(root,anchor.nextSibling);expandBtn.textContent="Agrandir";expandBtn.setAttribute("aria-pressed","false");requestAnimationFrame(fit);expandBtn.focus();};
+  const close=()=>{expanded=false;root.classList.remove("is-expanded");document.body.classList.remove("diagram-viewer-open");anchor.parentNode.insertBefore(root,anchor.nextSibling);expandBtn.textContent=defaultExpandLabel;expandBtn.setAttribute("aria-pressed","false");requestAnimationFrame(fit);expandBtn.focus();};
   expandBtn.addEventListener("click",()=>{
     if(expanded){close();return;}
     expanded=true;document.body.appendChild(root);root.classList.add("is-expanded");document.body.classList.add("diagram-viewer-open");
