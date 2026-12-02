@@ -80,6 +80,22 @@
 </style>
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="diagram-viewer.css">
+
+<style>
+/* Sequence feature — direct access, no nested accordion or narrow card */
+.sequence-feature {margin:2.5rem 0 3rem; padding:clamp(1rem,3vw,2rem); border:1px solid rgba(168,206,228,.32); border-radius:20px; background:radial-gradient(ellipse at 10% 0%,rgba(150,205,228,.12),transparent 65%),rgba(28,48,65,.65);}
+.sequence-feature .system-flag {font-size:.77rem;letter-spacing:.07em;color:#a6e9df;}
+.sequence-feature-header {display:flex;align-items:start;gap:1.5rem;justify-content:space-between;margin-bottom:1.2rem;}
+.sequence-feature-header h2 {margin:.45rem 0 .65rem;font-size:clamp(1.25rem,2.4vw,1.8rem);}
+.sequence-feature-header p {color:#d0e0e9;margin:0;}
+.sequence-feature-link {flex-shrink:0;font-size:.81rem;padding:.5rem .75rem;border-radius:9px;border:1px solid rgba(143,216,215,.46);color:#ccf6ed;text-decoration:none;}
+.sequence-feature-link:hover {background:rgba(136,220,211,.13);}
+.sequence-feature .diagram-viewer--sequence .diagram-viewport {height:clamp(450px,58vw,690px);}
+.sequence-feature .diagram-viewer--sequence.is-expanded .diagram-viewport {height:auto;}
+.sequence-feature .diagram-toolbar button[data-view="expand"] {border-color:#90e3da;background:rgba(95,182,170,.24);font-weight:700;}
+.sequence-feature .diagram-viewer-hint {font-size:.83rem;}
+@media(max-width:700px){.sequence-feature-header{flex-direction:column;gap:.8rem;}.sequence-feature{padding:1rem;}}
+</style>
 </head>
 <body>
 
@@ -135,6 +151,64 @@
 
     <p class="status">La distinction entre <em>écrit</em> et <em>exécuté</em> n’est pas une nuance de vocabulaire. Ce qu’on peut affirmer sur Ambidex ne vient que de deux sources : les cinq messages qu’il accepte, et ce qu’on entend. Toute autre affirmation serait une supposition.</p>
   </div>
+
+  <section id="sequence-preset-a" class="sequence-feature" aria-labelledby="sequence-title">
+    <span class="system-flag">PARCOURS TECHNIQUE · SÉLECTION D'UN PRESET</span>
+    <div class="sequence-feature-header">
+      <div>
+        <h2 id="sequence-title">Du geste à la commande OSC</h2>
+        <p>Suivre le parcours complet d'une action : rotation de l'encodeur A, sélection du preset, échange avec Ambidex, vérification de l'état et mise à jour de l'écran.</p>
+      </div>
+      <a class="sequence-feature-link" href="index.html#systeme">Voir l'architecture complète</a>
+    </div>
+    <ul class="diagram-key" aria-label="Légende des couleurs">
+<li class="input"><i aria-hidden="true"></i>Entrées physiques</li>
+<li class="python"><i aria-hidden="true"></i>Python / logique IHM</li>
+<li class="osc"><i aria-hidden="true"></i>Communication OSC</li>
+<li class="ambidex"><i aria-hidden="true"></i>Ambidex</li>
+<li class="output"><i aria-hidden="true"></i>Sorties / affichage</li>
+</ul>
+    <div class="diagram-viewer diagram-viewer--sequence" id="sequence-viewer-logiciel">
+        <div class="diagram-toolbar" role="toolbar" aria-label="Navigation du diagramme de séquence">
+          <span class="diagram-toolbar-label">Séquence OSC · 6 participants · 14 échanges</span>
+          <button type="button" data-view="minus" aria-label="Dézoomer">−</button>
+          <button type="button" data-view="plus" aria-label="Zoomer">+</button>
+          <button type="button" data-view="fit">Tout voir</button>
+          <button type="button" data-view="expand" aria-pressed="false">Ouvrir en plein écran</button>
+        </div>
+        <div class="diagram-viewport" tabindex="0" role="region" aria-label="Diagramme de séquence interactif. Glisser pour déplacer et utiliser les commandes pour zoomer">
+<pre class="mermaid">
+sequenceDiagram
+    actor U as Musicien
+    participant E as Encodeur A
+    participant P as Python IHM
+    participant O as Client OSC
+    participant A as Ambidex
+    participant D as OLED A
+
+    P-&gt;&gt;O: Demander la liste des presets
+    O-&gt;&gt;A: /ambidex/presets/list
+    A--&gt;&gt;O: /ambidex/presets
+    O--&gt;&gt;P: Noms et indices
+
+    U-&gt;&gt;E: Tourne d'un cran
+    E-&gt;&gt;P: Événement +1
+    P-&gt;&gt;P: Choisir l'indice suivant
+    P-&gt;&gt;O: set_preset("a", index)
+    O-&gt;&gt;A: /ambidex/slot/a/preset
+
+    P-&gt;&gt;O: Demander l'état
+    O-&gt;&gt;A: /ambidex/state
+    A--&gt;&gt;O: Presets A/B + morph
+    O--&gt;&gt;P: État actuel
+    P-&gt;&gt;D: Afficher le nom confirmé
+</pre>
+        </div>
+        <div class="diagram-viewer-hint"><span data-viewer-status aria-live="polite">Vue globale</span> · Glisser pour déplacer · Ctrl + molette pour zoomer · Échap pour fermer</div>
+      </div>
+    <p class="status"><strong>Hypothèse :</strong> un cran charge directement le preset suivant. Le principe d'une sélection avec confirmation reste à évaluer.</p>
+    <p>Les flèches distinguent la commande envoyée à Ambidex de la réponse à la demande d'état. L'affichage peut ainsi s'appuyer sur un état effectivement observé.</p>
+  </section>
 
   <h2>En détail</h2>
 
@@ -204,60 +278,6 @@ SLOTS  ──► nom des instruments   ──► bus I2C  ──► les deux éc
         <h3>Une architecture centrée sur l’état</h3>
         <p>Les entrées écrivent dans l’état, les sorties le lisent, et rien n’est stocké qui puisse se recalculer. Une valeur stockée peut se désynchroniser de ce dont elle dérive ; une valeur recalculée ne peut jamais mentir.</p>
         <p>Les deux sorties s’ignorent mutuellement. Ajouter un afficheur ne touche à rien de ce qui existe.</p>
-      </div>
-    </details>
-
-    <details id="sequence-preset-a" open>
-      <summary>Exemple d’exécution — Sélectionner un preset A</summary>
-      <div class="details-body">
-        <p>Ce diagramme décrit un parcours technique précis, du geste sur l’encodeur A jusqu’à la mise à jour de l’écran OLED A. Il complète le schéma fonctionnel précédent : <strong>qui échange avec qui, dans quel ordre et par quelle commande</strong>.</p>
-        <ul class="diagram-key" aria-label="Légende des couleurs">
-<li class="input"><i aria-hidden="true"></i>Entrées physiques</li>
-<li class="python"><i aria-hidden="true"></i>Python / logique IHM</li>
-<li class="osc"><i aria-hidden="true"></i>Communication OSC</li>
-<li class="ambidex"><i aria-hidden="true"></i>Ambidex</li>
-<li class="output"><i aria-hidden="true"></i>Sorties / affichage</li>
-</ul>
-        <div class="diagram-viewer diagram-viewer--sequence" id="sequence-viewer-logiciel">
-        <div class="diagram-toolbar" role="toolbar" aria-label="Navigation du diagramme de séquence">
-          <span class="diagram-toolbar-label">Sélection d’un preset A · Échanges OSC</span>
-          <button type="button" data-view="minus" aria-label="Dézoomer">−</button>
-          <button type="button" data-view="plus" aria-label="Zoomer">+</button>
-          <button type="button" data-view="fit">Tout voir</button>
-          <button type="button" data-view="expand" aria-pressed="false">Agrandir</button>
-        </div>
-        <div class="diagram-viewport" tabindex="0" role="region" aria-label="Diagramme de séquence interactif. Glisser pour déplacer et utiliser les commandes pour zoomer">
-<pre class="mermaid">
-sequenceDiagram
-    actor U as Musicien
-    participant E as Encodeur A
-    participant P as Python IHM
-    participant O as Client OSC
-    participant A as Ambidex
-    participant D as OLED A
-
-    P-&gt;&gt;O: Demander la liste des presets
-    O-&gt;&gt;A: /ambidex/presets/list
-    A--&gt;&gt;O: /ambidex/presets
-    O--&gt;&gt;P: Noms et indices
-
-    U-&gt;&gt;E: Tourne d'un cran
-    E-&gt;&gt;P: Événement +1
-    P-&gt;&gt;P: Choisir l'indice suivant
-    P-&gt;&gt;O: set_preset("a", index)
-    O-&gt;&gt;A: /ambidex/slot/a/preset
-
-    P-&gt;&gt;O: Demander l'état
-    O-&gt;&gt;A: /ambidex/state
-    A--&gt;&gt;O: Presets A/B + morph
-    O--&gt;&gt;P: État actuel
-    P-&gt;&gt;D: Afficher le nom confirmé
-</pre>
-        </div>
-        <div class="diagram-viewer-hint"><span data-viewer-status aria-live="polite">Vue globale</span> · Glisser pour déplacer · Ctrl + molette pour zoomer · Échap pour fermer</div>
-      </div>
-        <p class="status"><strong>Hypothèse d’interaction :</strong> un cran charge directement le preset suivant. On pourra décider de demander une confirmation avant chargement.</p>
-        <p>Le parcours met en évidence les deux sens de communication : <strong>une commande OSC vers Ambidex</strong>, puis <strong>une interrogation de l’état</strong> pour mettre à jour le nom affiché. Une commande envoyée ne constitue pas, à elle seule, une confirmation de changement.</p>
       </div>
     </details>
 
