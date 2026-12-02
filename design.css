@@ -1,0 +1,164 @@
+/* ISIB — Instrument Glass / lumière naturelle
+   Une seule matière bleu-gris pour toutes les pages. Les accents indiquent les rôles. */
+:root {
+  color-scheme: dark;
+  --surface:#111d29; --panel:#233647; --panel-edge:#597184;
+  --ink:#f2f7fb; --ink-quiet:#c1d0dd; --rule:#516778;
+  --focus:#91e4dd; --accent:#91e4dd; --warn:#efbd81;
+  --glass-base:rgba(38,59,76,.79);
+  --glass-strong:rgba(29,48,64,.91);
+  --glass-edge:rgba(178,205,222,.26);
+  --glass-glint:rgba(247,252,255,.13);
+  --role-physical:#edb777; --role-python:#9cc8ff;
+  --role-osc:#84e2d5; --role-engine:#cbb0fb; --role-output:#a5e1b4;
+}
+html { scroll-behavior:smooth; }
+body {
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 75vw 45vw at 0% 3%,rgba(92,144,177,.20),transparent 65%),
+    radial-gradient(ellipse 55vw 40vw at 98% 24%,rgba(124,105,159,.09),transparent 70%),
+    linear-gradient(160deg,#1b2c3b 0%,#111d29 53%,#122332 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+}
+body::before { background:rgba(21,35,47,.87); }
+::selection { background:rgba(128,223,212,.35); color:#fff; }
+.nav {
+  background:rgba(24,40,54,.78);
+  border-bottom:1px solid rgba(185,211,228,.22);
+  -webkit-backdrop-filter:blur(20px) saturate(115%);
+  backdrop-filter:blur(20px) saturate(115%);
+  box-shadow:0 10px 24px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.nav-inner {max-width:65rem;gap:.45rem 1.15rem; align-items:center;}
+.nav-home { color:#f2f8fc; }
+.nav a { color:#c8d6e0; transition:color .2s ease,border-color .2s ease; }
+.nav a:hover,.nav a[aria-current="page"] { color:#f5fcff; }
+.nav a[aria-current="page"] { border-color:#86d9ce; }
+main {max-width:65rem;padding:3rem clamp(1.15rem,4vw,3rem) 6rem;}
+footer {max-width:65rem;border-color:rgba(184,210,226,.20);color:#bacbd7;}
+h1 {font-size:clamp(1.8rem,3vw,2.7rem);line-height:1.16;letter-spacing:-.035em;margin-bottom:1rem;}
+h2 {letter-spacing:-.012em;}
+.lead {font-size:clamp(1.04rem,1.55vw,1.23rem);color:#dfebf4;max-width:54rem;}
+p {max-width:60rem;}
+a {text-decoration-color:rgba(140,224,216,.45);}
+a:hover {text-decoration-color:#8fe7da;}
+.overview,.system-panel,details,.door,.frame,
+.sequence-diagram-scroll,.architecture-scroll {
+  background:
+    radial-gradient(ellipse at 10% -14%,rgba(155,200,226,.14),transparent 57%),
+    linear-gradient(146deg,rgba(244,251,255,.08),transparent 34%),
+    var(--glass-base) !important;
+  border:1px solid var(--glass-edge) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 30px rgba(5,13,22,.13);
+  border-radius:17px !important;
+  -webkit-backdrop-filter:blur(15px) saturate(115%);
+  backdrop-filter:blur(15px) saturate(115%);
+}
+.overview {padding:clamp(1.1rem,3vw,2rem); }
+.details-body {border-top-color:rgba(174,209,231,.19);}
+details[open] {border-color:rgba(136,224,210,.48) !important;}
+summary {color:#eef5fa; transition:background .22s ease,color .2s ease;}
+summary:hover {background:rgba(154,205,231,.08);color:#c8fff5;}
+summary::before {color:#a7e4dc;}
+summary .hint,.status,.system-note {color:#bfceda;}
+.todo summary .hint {color:#f3be80;}
+.door {position:relative;overflow:hidden;padding:1.2rem 1.45rem;}
+.door::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 93% -10%,rgba(126,215,203,.16),transparent 66%);
+  opacity:.45;transition:opacity .25s ease;
+}
+.door:hover {border-color:rgba(150,229,220,.64) !important;transform:translateY(-2px);}
+.door:hover::after {opacity:1;}
+.door b {color:#f5faff;}
+.door span {color:#c8d7e2;}
+.journey li,.system-chip {
+  background:linear-gradient(160deg,rgba(235,247,255,.07),rgba(22,39,54,.55)) !important;
+  border:1px solid rgba(173,205,226,.28) !important;
+  border-radius:11px !important;
+  color:#f4f8fc;
+}
+.system-chip span,.journey small {color:#cbd9e3 !important;}
+.system-boundary {border-color:rgba(172,203,222,.37) !important;}
+.system-core {border-color:rgba(141,194,249,.63) !important;}
+.system-connection {color:#d5e2ea !important;}
+.system-connection strong {color:#f3f8fc !important;}
+.system-flag {color:#a8e9df !important;}
+pre,pre code {
+  color:#ecf4fa;
+}
+pre:not(.mermaid) {
+  background:var(--glass-strong);
+  border:1px solid rgba(177,208,227,.24);
+  border-radius:12px;
+}
+code {background:rgba(16,35,50,.92);color:#c9f1ee; border:1px solid rgba(160,206,228,.12);}
+pre code {background:transparent;border:0;color:inherit;}
+table {width:100%; min-width:32rem;}
+th {color:#cae2ee;font-weight:600;}
+td {color:#edf4f9;}
+tr {border-color:rgba(170,202,223,.2);}
+th,td {border-bottom:1px solid rgba(164,201,224,.22);}
+tbody tr {transition:background .18s ease;}
+tbody tr:hover {background:rgba(155,205,234,.09);}
+.table-scroll { scrollbar-color:rgba(151,187,209,.6) transparent; }
+.diagram-key {max-width:none;}
+.diagram-key li {color:#e4f0f7;}
+.diagram-key .input {--mark:var(--role-physical);}
+.diagram-key .python {--mark:var(--role-python);}
+.diagram-key .osc {--mark:var(--role-osc);}
+.diagram-key .ambidex {--mark:var(--role-engine);}
+.diagram-key .output {--mark:var(--role-output);}
+.architecture-scroll,.sequence-diagram-scroll {
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(120,164,201,.09),transparent 60%),
+    rgba(19,35,50,.85) !important;
+  overflow:auto;scrollbar-color:#7899af transparent;
+  padding:1.2rem !important;
+}
+.architecture-scroll .mermaid,.sequence-diagram-scroll pre.mermaid {background:transparent !important;border:0 !important;box-shadow:none;padding:0;}
+.architecture-scroll svg,.sequence-diagram-scroll svg {height:auto;max-width:none!important;}
+/* Color is a reflected edge, never a large opaque fill. Applied after Mermaid renders. */
+.mermaid svg g.node[id*="flowchart-E1-"] rect,
+.mermaid svg g.node[id*="flowchart-E2-"] rect,
+.mermaid svg g.node[id*="flowchart-E3-"] rect,
+.mermaid svg g.node[id*="flowchart-U-"] rect {
+  stroke:var(--role-physical)!important;stroke-width:2.5px!important;
+}
+.mermaid svg g.node[id*="flowchart-G-"] rect,
+.mermaid svg g.node[id*="flowchart-C-"] rect,
+.mermaid svg g.node[id*="flowchart-S-"] rect,
+.mermaid svg g.node[id*="flowchart-I2C-"] rect {
+  stroke:var(--role-python)!important;stroke-width:2.5px!important;
+}
+.mermaid svg g.node[id*="flowchart-OSC-"] rect {stroke:var(--role-osc)!important;stroke-width:3px!important;}
+.mermaid svg g.node[id*="flowchart-SRV-"] rect,
+.mermaid svg g.node[id*="flowchart-LIB-"] rect,
+.mermaid svg g.node[id*="flowchart-A-"] rect,
+.mermaid svg g.node[id*="flowchart-B-"] rect,
+.mermaid svg g.node[id*="flowchart-MIX-"] rect {stroke:var(--role-engine)!important;stroke-width:2.5px!important;}
+.mermaid svg g.node[id*="flowchart-O1-"] rect,
+.mermaid svg g.node[id*="flowchart-O2-"] rect,
+.mermaid svg g.node[id*="flowchart-X-"] rect,
+.mermaid svg g.node[id*="flowchart-L-"] rect,
+.mermaid svg g.node[id*="flowchart-AUDIO-"] rect {stroke:var(--role-output)!important;stroke-width:2.5px!important;}
+.mermaid svg .messageText,.mermaid svg .actor text,.mermaid svg text {opacity:1!important;}
+.mermaid svg .messageText {font-size:15px!important;font-weight:500!important;}
+.mermaid svg .actor {stroke-width:1.7px;}
+.mermaid svg .actor-line {stroke-width:1.4px;}
+.frame {background:rgba(25,41,54,.75)!important;}
+button, input, select {font:inherit;}
+button {transition:filter .2s ease, transform .2s ease;}
+button:hover {filter:brightness(1.12);}
+:focus-visible {outline:2px solid #96f2e6!important;outline-offset:3px;}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+}
+@media (max-width:650px) {
+ main {padding:2rem 1rem 4rem;}
+ .overview,.system-panel {padding:1rem;}
+ .nav-inner {gap:.35rem 1rem;}
+ .journey li {min-height:0;}
+}
