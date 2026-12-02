@@ -48,6 +48,9 @@
   .system-pi-grid { grid-template-columns:1fr; }
   .system-pi-grid .system-chip:nth-child(3),.system-pi-grid .system-chip:nth-child(4) { grid-column:auto; }
 }
+ .architecture-scroll { overflow-x:auto; overflow-y:hidden; width:100%; background:var(--surface); border:1px solid var(--panel-edge); border-radius:8px; padding:.7rem; }
+.architecture-scroll .mermaid { min-width:720px; margin:0; border:0; padding:0; background:transparent; color:var(--ink); }
+.architecture-scroll svg { max-width:none !important; height:auto; display:block; margin:0 auto; }
 </style>
 </head>
 <body>
@@ -90,51 +93,74 @@
 
   <section aria-labelledby="systeme">
     <span class="system-flag">03 · Architecture</span>
-    <h2 id="systeme">Schéma bloc du système</h2>
-    <p>Les cadres en pointillés indiquent des <strong>frontières de sous-systèmes</strong>. Les indications placées entre les cadres sont les interfaces qui les relient.</p>
+    <h2 id="systeme">Schéma bloc complet — IHM physique, Python et Ambidex</h2>
+    <p>Cette représentation est le <strong>schéma de référence de la V1 à deux sources</strong>. Elle montre séparément les composants physiques, ce que fait notre programme sur le Raspberry Pi et ce qui appartient au logiciel Ambidex. <strong>Les flèches identifient les liaisons et le sens des échanges.</strong></p>
     <div class="system-panel">
-      <div class="system-map" role="img" aria-label="Architecture : musicien, interface physique avec trois encodeurs, deux écrans OLED et dix LED, Raspberry Pi 4 exécutant un programme Python, client OSC sur UDP port 9000, et synthétiseur Ambidex distinct réalisant la synthèse audio.">
-        <div class="system-chip wide" style="text-align:center"><strong>Musicien</strong><span>Gestes de sélection et morphing · écoute du résultat</span></div>
-        <div class="system-flow" aria-hidden="true">↓ gestes · ↑ informations visuelles</div>
-        <div class="system-boundary">
-          <h3>SOUS-SYSTÈME A · IHM physique</h3>
-          <div class="system-chips">
-            <div class="system-chip"><strong>Encodeur 1</strong><span>Preset A</span></div>
-            <div class="system-chip"><strong>Encodeur 2</strong><span>Preset B</span></div>
-            <div class="system-chip"><strong>Encodeur 3</strong><span>Morph A ↔ B</span></div>
-            <div class="system-chip"><strong>OLED A · 0x3C</strong><span>SH1106 · nom A</span></div>
-            <div class="system-chip"><strong>OLED B · 0x3D</strong><span>SH1106 · nom B</span></div>
-            <div class="system-chip"><strong>MCP23017 · 0x20</strong><span>10 sorties → 10 LED de jauge</span></div>
-          </div>
-        </div>
-        <div class="system-connection"><strong>GPIO directs ↓</strong> : transitions des encodeurs<br><strong>I²C ↑</strong> : données d’affichage OLED et commandes LED</div>
-        <div class="system-boundary system-core">
-          <h3>SOUS-SYSTÈME B · Raspberry Pi 4 — notre logiciel Python</h3>
-          <div class="system-pi-grid">
-            <div class="system-chip"><strong>Lecture GPIO</strong><span>Décodage des pas et du sens</span></div>
-            <div class="system-chip"><strong>Logique IHM</strong><span>Interprétation des gestes · choix A/B · morph</span></div>
-            <div class="system-chip"><strong>État / synchronisation</strong><span>Presets et morph connus ; cohérence des affichages</span></div>
-            <div class="system-chip"><strong>Adaptateurs de sortie</strong><span>OLED et LED via le bus I²C</span></div>
-            <div class="system-chip" style="grid-column:1/-1"><strong>Client OSC : send() / request()</strong><span>Prépare les messages, envoie les commandes et traite les réponses</span></div>
-          </div>
-        </div>
-        <div class="system-connection"><strong>↕ OSC sur UDP, port 9000</strong><br>Python → Ambidex : presets et morph · Ambidex → Python : liste, état et erreurs</div>
-        <div class="system-boundary">
-          <h3>SOUS-SYSTÈME C · Ambidex — logiciel externe</h3>
-          <div class="system-chips">
-            <div class="system-chip"><strong>OscServer</strong><span>Interface de commandes et réponses</span></div>
-            <div class="system-chip"><strong>Bibliothèque</strong><span>Presets des slots A et B</span></div>
-            <div class="system-chip"><strong>Moteurs Dexed</strong><span>Synthèse A + B, morph et effets</span></div>
-          </div>
-        </div>
-        <div class="system-flow" aria-hidden="true">↓ audio</div>
-        <div class="system-chip wide" style="text-align:center"><strong>Sortie sonore</strong><span>Le moteur Ambidex produit l’audio ; l’IHM ne synthétise pas</span></div>
+      <div class="architecture-scroll" aria-label="Schéma bloc complet du système, défilement horizontal possible sur petit écran">
+        <pre class="mermaid">
+flowchart TB
+    U["UTILISATEUR<br/>Tourne les encodeurs, joue des notes"]
+
+    subgraph HW["1 — IHM PHYSIQUE"]
+        direction LR
+        E1["ENC1<br/>Sélection preset A"]
+        E2["ENC2<br/>Sélection preset B"]
+        E3["ENC3<br/>Position morph"]
+        O1["OLED A<br/>SH1106 · 0x3C"]
+        O2["OLED B<br/>SH1106 · 0x3D"]
+        X["MCP23017<br/>Expandeur · 0x20"]
+        L["10 LED<br/>Jauge du morph"]
+        X -->|"10 sorties"| L
+    end
+
+    subgraph PI["2 — RASPBERRY PI 4"]
+        direction TB
+        G["Entrées GPIO<br/>Décodage des encodeurs"]
+        C["main.py<br/>Logique de contrôle IHM"]
+        S["Gestion de l'état<br/>Presets A/B · morph · synchronisation"]
+        OSC["ambidex_osc.py<br/>Client OSC<br/>send / request"]
+        I2C["Sorties I²C<br/>Affichage OLED + LED"]
+        G --> C
+        C <--> S
+        S <--> OSC
+        S --> I2C
+    end
+
+    subgraph AMB["3 — AMBIDEX : LOGICIEL EXTERNE"]
+        direction TB
+        SRV["OscServer<br/>Réception / réponse OSC"]
+        LIB["PresetLibrary<br/>Bibliothèque de presets"]
+        A["Moteur Dexed A"]
+        B["Moteur Dexed B"]
+        MIX["Morph / FX<br/>Traitement audio"]
+        AUDIO["Sortie audio"]
+        SRV --> LIB
+        LIB --> A
+        LIB --> B
+        A --> MIX
+        B --> MIX
+        MIX --> AUDIO
+    end
+
+    U --> E1
+    U --> E2
+    U --> E3
+    E1 -->|"GPIO 17 / 27"| G
+    E2 -->|"GPIO 22 / 23"| G
+    E3 -->|"GPIO 24 / 25"| G
+    I2C -->|"I²C"| O1
+    I2C -->|"I²C"| O2
+    I2C -->|"I²C"| X
+    OSC <-->|"OSC / UDP 9000<br/>Commandes et requêtes d'état"| SRV
+        </pre>
       </div>
-      <p class="system-note">Les sous-systèmes B et C peuvent être exécutés sur le <em>même</em> Raspberry Pi : la frontière OSC est une frontière entre logiciels, pas nécessairement entre deux machines. Le chemin MIDI/USB des notes n’est pas détaillé ici ; il devra être vérifié séparément.</p>
+      <p class="system-note"><strong>Lecture du schéma :</strong> les encodeurs transmettent des transitions au programme Python par GPIO ; Python lit les gestes, traite l'état et émet les commandes OSC ; Ambidex reçoit les messages, gère les presets et produit le son ; les OLED et LED reçoivent leurs informations depuis Python par I²C. Les réponses d’Ambidex remontent dans l’autre sens via OSC.</p>
+      <p class="system-note"><strong>Frontière logicielle ≠ frontière entre machines :</strong> Python et Ambidex peuvent fonctionner sur le même Raspberry Pi, tout en restant deux programmes distincts. Les blocs internes de Python décrivent l'architecture cible : ils ne signifient pas que chaque module est déjà implémenté.</p>
     </div>
+    <p class="status"><strong>Statut :</strong> représentation fonctionnelle de l'architecture visée, pas preuve de réalisation matérielle complète. Sur le banc, le contrôle du morph et la jauge de 10 LED ont été expérimentés ; les sélections A/B, les deux OLED et la chaîne OSC complète doivent encore être vérifiées ensemble.</p>
   </section>
 
-  <section aria-labelledby="responsabilites">
+    <section aria-labelledby="responsabilites">
     <span class="system-flag">04 · Responsabilités</span>
     <h2 id="responsabilites">Qui est responsable de quoi ?</h2>
     <div class="table-scroll">
@@ -378,5 +404,15 @@
   Travaux d’étudiant, ISIB — cours de prototypage et d’interface homme-machine.
 </footer>
 
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "strict",
+    theme: "neutral",
+    flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis", nodeSpacing: 30, rankSpacing: 45 }
+  });
+</script>
 </body>
 </html>
