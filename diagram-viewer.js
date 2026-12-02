@@ -27,8 +27,8 @@ export function initializeDiagramViewer(id) {
   const announce=t=>{if(status)status.textContent=t;};
   const scale=(factor,px,py)=>{
     const rect=viewport.getBoundingClientRect();
-    const fx=px===undefined?.5:Math.min(1,Math.max(0,(px-rect.left)/rect.width));
-    const fy=py===undefined?.5:Math.min(1,Math.max(0,(py-rect.top)/rect.height));
+    const fx=px === undefined ? 0.5 :Math.min(1,Math.max(0,(px-rect.left)/rect.width));
+    const fy=py === undefined ? 0.5 :Math.min(1,Math.max(0,(py-rect.top)/rect.height));
     const next=Math.min(12,Math.max(.65,zoom*factor));
     const ratio=zoom/next;
     const w=current.w*ratio,h=current.h*ratio;
