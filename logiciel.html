@@ -78,6 +78,7 @@
 }
 
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 
@@ -430,7 +431,7 @@ sequenceDiagram
 
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = true; // Cohérence avec la matière bleu-gris globale, indépendante du système d’exploitation
   const palette = dark ? {
     background:"#1b2937", primaryColor:"#243c53", primaryTextColor:"#f2f8fc",
     primaryBorderColor:"#7195b4", secondaryColor:"#2b354e",
@@ -466,17 +467,6 @@ sequenceDiagram
     flowchart:{useMaxWidth:false,htmlLabels:true,curve:"basis",nodeSpacing:35,rankSpacing:48},
     sequence:{useMaxWidth:false,mirrorActors:false,actorMargin:65,messageMargin:43,boxMargin:12}
   });
-</script>
-<script>
-window.addEventListener("load",()=> {
-  const root=document.querySelector("#sequence-preset-a svg");
-  if(!root) return;
-  const colors = ["#d9b06f","#d9b06f","#75b4f4","#58c9bc","#b69ae8","#82c697"];
-  root.querySelectorAll("rect.actor").forEach((el,i)=>{
-    const c=colors[i % 6];
-    el.style.stroke=c;el.style.strokeWidth="2.5px";
-  });
-});
 </script>
 </body>
 </html>
